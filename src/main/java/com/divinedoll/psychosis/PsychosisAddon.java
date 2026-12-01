@@ -44,6 +44,8 @@ public class PsychosisAddon {
         reg.playToClient(PetIllusionPayload.TYPE, PetIllusionPayload.CODEC, ClientBridge::petIllusion);
         reg.playToClient(PsychoPayload.TYPE, PsychoPayload.CODEC, ClientBridge::psycho);
         reg.playToServer(ClimbPayload.TYPE, ClimbPayload.CODEC, Climb::receive);
-        reg.playToClient(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC, ClimbState::sync);
+        reg.playToClient(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC, ClientBridge::climbSync);
+        reg.playToServer(RopePayload.TYPE, RopePayload.CODEC, Rope::receive);
+        reg.playToClient(RopeSyncPayload.TYPE, RopeSyncPayload.CODEC, ClientBridge::ropeSync);
     }
 }

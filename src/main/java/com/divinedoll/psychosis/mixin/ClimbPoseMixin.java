@@ -1,6 +1,7 @@
 package com.divinedoll.psychosis.mixin;
 
 import com.divinedoll.psychosis.ClimbState;
+import com.divinedoll.psychosis.client.ClientRope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -29,13 +30,22 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
     private void psy$climbPose(T entity, float entityYaw, float partialTicks, PoseStack pose,
                                MultiBufferSource buffers, int light, CallbackInfo ci) {
         if (!(entity instanceof Player) || !((Object) this.model instanceof PlayerModel<?> m)) return;
+        Minecraft mc = Minecraft.getInstance();
+        boolean firstPerson = entity == mc.player && mc.screen == null && mc.options.getCameraType().isFirstPerson();
+
+        ClientRope.Hook rope = ClientRope.get(entity.getId());
+        if (rope != null && !firstPerson) {
+            psy$ropePose(m, entity, rope);
+            psy$copy(m);
+            return;
+        }
+
         ClimbState.Hang hang = ClimbState.get(entity.getId());
         if (hang == null) return;
 
         // el ciclo de brazadas avanza solo cuando el jugador se mueve
         float step = Mth.sin((float) ((entity.getX() + entity.getY() + entity.getZ()) * 3.5));
-        Minecraft mc = Minecraft.getInstance();
-        boolean firstPerson = entity == mc.player && mc.screen == null && mc.options.getCameraType().isFirstPerson();
+        float age = hang.age();
 
         if (firstPerson) {
             // Chromeware ya coloca los brazos frente a la camara: solo se les suma el movimiento
@@ -47,29 +57,74 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
                 free.y += 7.0f;
             }
         } else if (hang.mode() == ClimbState.BOTH) {
-            psy$rot(m.rightArm, -2.6f + step * 0.45f, 0f, 0.15f);
-            psy$rot(m.leftArm, -2.6f - step * 0.45f, 0f, -0.15f);
-            psy$rot(m.rightLeg, -0.45f - step * 0.35f, 0f, 0.12f);
-            psy$rot(m.leftLeg, -0.45f + step * 0.35f, 0f, -0.12f);
+            // al agarrarse: las cuchillas se echan hacia atras y se clavan en la pared; luego, la brazada
+            psy$stab(m.rightArm, age, 0f, step, 0.15f);
+            psy$stab(m.leftArm, age, 1.5f, -step, -0.15f);
+            float legs = Mth.clamp(age / 6f, 0f, 1f);
+            psy$rot(m.rightLeg, -0.45f * legs - step * 0.35f * legs, 0f, 0.12f * legs);
+            psy$rot(m.leftLeg, -0.45f * legs + step * 0.35f * legs, 0f, -0.12f * legs);
         } else {
             // colgado de una cuchilla: un brazo estirado a la pared, el otro libre y las piernas recogidas
             boolean left = hang.mode() == ClimbState.LEFT_HAND;
             float s = left ? 1f : -1f;
+            float k = Mth.clamp(age / 6f, 0f, 1f);
+            float strike = k * k;
             ModelPart holding = left ? m.leftArm : m.rightArm;
             ModelPart free = left ? m.rightArm : m.leftArm;
             ModelPart wallLeg = left ? m.leftLeg : m.rightLeg;
             ModelPart outLeg = left ? m.rightLeg : m.leftLeg;
-            psy$rot(holding, -0.2f, 0f, -2.2f * s);
-            psy$rot(free, 0.25f, 0f, 0.95f * s);
-            psy$rot(wallLeg, -1.35f, 0f, -0.55f * s);
-            psy$rot(outLeg, -0.35f, 0f, 0.3f * s);
+            psy$rot(holding, psy$lerp(0.9f, -0.2f, strike), 0f, psy$lerp(-0.9f, -2.2f, strike) * s);
+            psy$rot(free, 0.25f * k, 0f, 0.95f * s * k);
+            psy$rot(wallLeg, -1.35f * k, 0f, -0.55f * s * k);
+            psy$rot(outLeg, -0.35f * k, 0f, 0.3f * s * k);
         }
+        psy$copy(m);
+    }
 
+    /** Brazo que se echa atras y se clava: 0..0.45 hacia atras, 0.45..1 estocada, despues la brazada de escalada. */
+    private static void psy$stab(ModelPart arm, float age, float delay, float stride, float zEnd) {
+        float k = Mth.clamp((age - delay) / 6f, 0f, 1f);
+        float x, z;
+        if (k < 0.45f) {
+            float t = k / 0.45f;
+            t = t * (2f - t);
+            x = psy$lerp(0f, 0.9f, t);
+            z = psy$lerp(0f, 0.9f * Math.signum(zEnd), t);
+        } else {
+            float t = (k - 0.45f) / 0.55f;
+            t = t * t;
+            x = psy$lerp(0.9f, -2.6f, t);
+            z = psy$lerp(0.9f * Math.signum(zEnd), zEnd, t);
+        }
+        if (k >= 1f) x += stride * 0.45f;
+        psy$rot(arm, x, 0f, z);
+    }
+
+    /** Lanzar los cables: los brazos se echan atras y apuntan al punto; luego se quedan tensos. */
+    private static void psy$ropePose(PlayerModel<?> m, LivingEntity e, ClientRope.Hook hook) {
+        double dx = hook.target.x - e.getX(), dz = hook.target.z - e.getZ();
+        double dy = hook.target.y - e.getEyeY();
+        float up = (float) Math.atan2(dy, Math.max(0.5, Math.sqrt(dx * dx + dz * dz)));
+        float aim = -1.5708f - up;
+        float k = Mth.clamp(hook.age() / ClientRope.FLIGHT, 0f, 1f);
+        float x = k < 0.5f ? psy$lerp(0f, 0.8f, k / 0.5f) : psy$lerp(0.8f, aim, (k - 0.5f) / 0.5f);
+        psy$rot(m.rightArm, x, 0f, 0.1f);
+        psy$rot(m.leftArm, x, 0f, -0.1f);
+        if (k >= 1f) {
+            // pegado a la pared o colgando: las piernas se recogen un poco
+            psy$rot(m.rightLeg, -0.3f, 0f, 0.08f);
+            psy$rot(m.leftLeg, -0.15f, 0f, -0.08f);
+        }
+    }
+
+    private static void psy$copy(PlayerModel<?> m) {
         m.rightSleeve.copyFrom(m.rightArm);
         m.leftSleeve.copyFrom(m.leftArm);
         m.rightPants.copyFrom(m.rightLeg);
         m.leftPants.copyFrom(m.leftLeg);
     }
+
+    private static float psy$lerp(float a, float b, float t) { return a + (b - a) * t; }
 
     private static void psy$rot(ModelPart part, float x, float y, float z) {
         part.xRot = x;

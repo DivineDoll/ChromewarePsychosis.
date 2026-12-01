@@ -18,6 +18,7 @@ public final class ServerEvents {
         Overload.tick(sp);
         Psycho.tick(sp);
         Climb.tick(sp);
+        Rope.tick(sp);
     }
 
     /** Matas a tu propia mascota -> ilusion en tu pantalla. */
@@ -38,5 +39,6 @@ public final class ServerEvents {
         Overload.forget(e.getEntity().getUUID());
         Psycho.forget(e.getEntity().getUUID());
         Climb.forget(e.getEntity().getUUID());
+        Rope.forget(e.getEntity().getUUID());
     }
 }

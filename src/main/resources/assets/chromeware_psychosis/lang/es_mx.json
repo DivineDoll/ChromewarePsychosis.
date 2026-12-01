@@ -4,5 +4,9 @@
   "message.chromeware_psychosis.recovered": "Humanidad recuperada. La cibersicosis terminó.",
   "message.chromeware_psychosis.overload": "SOBRECARGA DE SANDEVISTAN",
   "message.chromeware_psychosis.immuno_calm": "El inmunosupresor te calma, pero no durará. Solo quitarte el chrome te cura.",
-  "message.chromeware_psychosis.climb_hint": "Muévete para trepar · Mira a un lado para colgarte de una cuchilla · Salto para impulsarte · Agáchate para soltarte"
+  "message.chromeware_psychosis.climb_hint": "Muévete para trepar · Mira a un lado para colgarte de una cuchilla · Salto para impulsarte · Agáchate para soltarte",
+  "message.chromeware_psychosis.overload_wait": "El Sandevistan sigue sobrecalentado. Espera %s s.",
+  "message.chromeware_psychosis.rope_miss": "No hay nada al alcance de los cables.",
+  "key.chromeware_psychosis.rope": "Lanzar cables",
+  "key.categories.chromeware_psychosis": "Chromeware Psychosis"
 }

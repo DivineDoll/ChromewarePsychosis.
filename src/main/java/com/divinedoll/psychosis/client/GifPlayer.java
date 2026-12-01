@@ -9,9 +9,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -33,49 +32,102 @@ final class GifPlayer {
     private static final Logger LOG = LogUtils.getLogger();
     private static final ResourceLocation GIF =
             ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "textures/gui/sandevistan.gif");
-    private static final int MAX_WIDTH = 640, MAX_FRAMES = 200;
+    private static final int MAX_WIDTH = 480, MAX_FRAMES = 200;
 
-    private record Frame(ResourceLocation tex, int ms) {}
+    /** Fotogramas ya decodificados (ABGR listos para NativeImage), con su duracion en ms. */
+    private record Decoded(int[][] pixels, int[] ms, int w, int h, int total) {}
 
-    private static List<Frame> frames = List.of();
-    private static boolean loaded;
-    private static int total, texW, texH;
+    private static final ResourceLocation TEX =
+            ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "gif/current");
+
+    private static volatile Decoded decoded;
+    private static boolean started;
+    private static DynamicTexture texture;
+    private static int shown = -1;
     private static long start = -1;
 
-    static void play() {
-        if (!loaded) load();
-        if (frames.isEmpty()) return;
-        start = Util.getMillis();
-    }
-
-    static void render(GuiGraphics g) {
-        if (start < 0 || frames.isEmpty()) return;
-        long el = Util.getMillis() - start;
-        if (el >= total) { start = -1; return; }
-        Frame cur = frames.get(frames.size() - 1);
-        int acc = 0;
-        for (Frame f : frames) {
-            acc += f.ms();
-            if (el < acc) { cur = f; break; }
-        }
-        float alpha = Math.min(1f, (total - el) / 300f);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        g.setColor(1f, 1f, 1f, alpha);
-        g.blit(cur.tex(), 0, 0, g.guiWidth(), g.guiHeight(), 0f, 0f, texW, texH, texW, texH);
-        g.setColor(1f, 1f, 1f, 1f);
-        RenderSystem.disableBlend();
-    }
-
-    private static void load() {
-        loaded = true;
+    /** Decodifica el GIF en segundo plano (sin bloquear el juego); se llama una vez al entrar al mundo. */
+    static void preload() {
+        if (started) return;
+        started = true;
         Minecraft mc = Minecraft.getInstance();
         Optional<Resource> res = mc.getResourceManager().getResource(GIF);
         if (res.isEmpty()) {
             LOG.warn("[chromeware_psychosis] No hay GIF en {} (el Sandevistan no mostrara animacion)", GIF);
             return;
         }
-        try (InputStream in = res.get().open(); ImageInputStream iis = ImageIO.createImageInputStream(in)) {
+        byte[] data;
+        try (InputStream in = res.get().open()) {
+            data = in.readAllBytes();
+        } catch (Exception ex) {
+            LOG.error("[chromeware_psychosis] No se pudo leer el GIF del Sandevistan", ex);
+            return;
+        }
+        Util.backgroundExecutor().execute(() -> {
+            try {
+                decoded = decode(data);
+            } catch (Exception ex) {
+                LOG.error("[chromeware_psychosis] No se pudo decodificar el GIF del Sandevistan", ex);
+            }
+        });
+    }
+
+    static void play() {
+        if (!started) preload();
+        if (decoded == null) return;
+        start = Util.getMillis();
+    }
+
+    static void render(GuiGraphics g) {
+        Decoded d = decoded;
+        if (start < 0 || d == null) return;
+        long el = Util.getMillis() - start;
+        if (el >= d.total()) { stop(); return; }
+        int idx = d.ms().length - 1, acc = 0;
+        for (int i = 0; i < d.ms().length; i++) {
+            acc += d.ms()[i];
+            if (el < acc) { idx = i; break; }
+        }
+        if (texture == null) {
+            texture = new DynamicTexture(new NativeImage(d.w(), d.h(), false));
+            Minecraft.getInstance().getTextureManager().register(TEX, texture);
+            shown = -1;
+        }
+        if (idx != shown) {
+            // una sola textura: se sube solo el fotograma que toca
+            NativeImage ni = texture.getPixels();
+            if (ni != null) {
+                int[] px = d.pixels()[idx];
+                for (int y = 0; y < d.h(); y++) {
+                    for (int x = 0; x < d.w(); x++) ni.setPixelRGBA(x, y, px[y * d.w() + x]);
+                }
+                texture.upload();
+            }
+            shown = idx;
+        }
+        float alpha = Math.min(1f, (d.total() - el) / 300f);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1f, 1f, 1f, alpha);
+        g.blit(TEX, 0, 0, g.guiWidth(), g.guiHeight(), 0f, 0f, d.w(), d.h(), d.w(), d.h());
+        g.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
+    }
+
+    /** Termina la reproduccion y libera la textura de la GPU. */
+    private static void stop() {
+        start = -1;
+        if (texture != null) {
+            Minecraft.getInstance().getTextureManager().release(TEX);
+            texture = null;
+        }
+        shown = -1;
+    }
+
+    static void reset() { stop(); }
+
+    private static Decoded decode(byte[] data) throws Exception {
+        try (ImageInputStream iis = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             ImageReader r = ImageIO.getImageReadersByFormatName("gif").next();
             r.setInput(iis, false);
             int n = Math.min(r.getNumImages(true), MAX_FRAMES);
@@ -85,22 +137,23 @@ final class GifPlayer {
             int W = Integer.parseInt(lsd.getAttribute("logicalScreenWidth"));
             int H = Integer.parseInt(lsd.getAttribute("logicalScreenHeight"));
             float scale = Math.min(1f, MAX_WIDTH / (float) W);
-            texW = Math.max(1, Math.round(W * scale));
-            texH = Math.max(1, Math.round(H * scale));
+            int tw = Math.max(1, Math.round(W * scale));
+            int th = Math.max(1, Math.round(H * scale));
 
             BufferedImage canvas = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
             BufferedImage backup = null;
             String prevDisposal = "none";
             Rectangle prevRect = new Rectangle();
-            List<Frame> out = new ArrayList<>();
-            total = 0;
+            int[][] px = new int[n][];
+            int[] ms = new int[n];
+            int total = 0;
 
             for (int i = 0; i < n; i++) {
                 BufferedImage img = r.read(i);
                 IIOMetadataNode root = (IIOMetadataNode) r.getImageMetadata(i).getAsTree("javax_imageio_gif_image_1.0");
-                IIOMetadataNode d = (IIOMetadataNode) root.getElementsByTagName("ImageDescriptor").item(0);
-                int x = Integer.parseInt(d.getAttribute("imageLeftPosition"));
-                int y = Integer.parseInt(d.getAttribute("imageTopPosition"));
+                IIOMetadataNode dsc = (IIOMetadataNode) root.getElementsByTagName("ImageDescriptor").item(0);
+                int x = Integer.parseInt(dsc.getAttribute("imageLeftPosition"));
+                int y = Integer.parseInt(dsc.getAttribute("imageTopPosition"));
                 int delay = 100;
                 String disposal = "none";
                 IIOMetadataNode gce = (IIOMetadataNode) root.getElementsByTagName("GraphicControlExtension").item(0);
@@ -129,37 +182,32 @@ final class GifPlayer {
                 g2.drawImage(img, x, y, null);
                 g2.dispose();
 
-                out.add(toFrame(canvas, i, delay));
+                px[i] = toAbgr(canvas, tw, th);
+                ms[i] = delay;
                 total += delay;
                 prevDisposal = disposal;
                 prevRect = new Rectangle(x, y, img.getWidth(), img.getHeight());
             }
             r.dispose();
-            frames = out;
-        } catch (Exception ex) {
-            LOG.error("[chromeware_psychosis] No se pudo leer el GIF del Sandevistan", ex);
-            frames = List.of();
+            return new Decoded(px, ms, tw, th, total);
         }
     }
 
-    private static Frame toFrame(BufferedImage canvas, int index, int delay) {
-        BufferedImage scaled = new BufferedImage(texW, texH, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = scaled.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(canvas, 0, 0, texW, texH, null);
-        g.dispose();
-
-        NativeImage ni = new NativeImage(texW, texH, false);
-        for (int yy = 0; yy < texH; yy++) {
-            for (int xx = 0; xx < texW; xx++) {
-                int argb = scaled.getRGB(xx, yy);
-                int a = argb >>> 24, rr = (argb >> 16) & 0xFF, gg = (argb >> 8) & 0xFF, bb = argb & 0xFF;
-                ni.setPixelRGBA(xx, yy, (a << 24) | (bb << 16) | (gg << 8) | rr);
-            }
+    private static int[] toAbgr(BufferedImage canvas, int tw, int th) {
+        BufferedImage scaled = canvas;
+        if (tw != canvas.getWidth() || th != canvas.getHeight()) {
+            scaled = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = scaled.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(canvas, 0, 0, tw, th, null);
+            g.dispose();
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "gif/frame_" + index);
-        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(ni));
-        return new Frame(id, delay);
+        int[] argb = scaled.getRGB(0, 0, tw, th, null, 0, tw);
+        for (int i = 0; i < argb.length; i++) {
+            int v = argb[i];
+            argb[i] = (v & 0xFF00FF00) | ((v & 0xFF) << 16) | ((v >> 16) & 0xFF);
+        }
+        return argb;
     }
 
     private GifPlayer() {}

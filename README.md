@@ -10,8 +10,10 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 4. **Calma**: una mascota propia a menos de `petCalmRange` bloques te calma mientras esté cerca. Un inmunosupresor también te calma un rato (estándar 60 s, militar 180 s). Ninguna de las dos cosas cura.
 5. **Ojos por toda la pantalla**: en cibersicosis total (sin calmar) ves los ojos de tu skin por todos lados (`psychoEyes`).
 6. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
-7. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera).
-8. **Escalada con Mantis Blades**: con las dos cuchillas desplegadas, salta y avanza contra una pared. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, mirar hacia un lado te cuelga de una sola cuchilla (Salto te lanza hacia donde miras), Salto te impulsa, y Agacharse (o atacar + usar) te suelta.
+7. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera) y luego un tiempo de espera sin poder usarlo (`overloadCooldownSeconds`, 90 s por defecto). El GIF se decodifica en segundo plano y pesa ~0.5 MB.
+8. **Escalada con Mantis Blades**: con las dos Mantis instaladas, basta acercarte a una pared alta avanzando (`autoClimb`): las cuchillas salen solas, se echan hacia atrás y se clavan. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, mirar hacia un lado te cuelga de una sola cuchilla (Salto te lanza hacia donde miras), Salto te impulsa, y Agacharse (o atacar + usar) te suelta; las cuchillas se guardan solas poco después. Cada clavada deja un rayón en el bloque (`scratchMarks`, solo visual en tu pantalla, dura 5 min).
+9. **Cables** (tecla `G`, configurable): lanza dos cables a donde miras; al engancharse te jalan hacia el punto. Tecla otra vez, Agacharse o Saltar los suelta (`[ropes] enabled`).
+10. **Inyección de inmunosupresor**: animación propia de dos brazos (agarra la jeringa y se la clava en el otro brazo). Reemplaza `chromeware:player_animations/syringe.json` (solo `syringe_self`).
 
 ## Compilar
 1. Copia a `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar`.

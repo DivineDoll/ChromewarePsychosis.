@@ -48,6 +48,7 @@ public final class ClientPsy {
         illusionStart = illusionEnd = -1;
         ghost = null;
         wasSandevistan = false;
+        GifPlayer.reset();
     }
 
     static void tick() {
@@ -59,6 +60,7 @@ public final class ClientPsy {
         if (illusionEnd >= 0 && ticks > illusionEnd) { illusionStart = illusionEnd = -1; ghost = null; }
 
         if (PsyConfig.SANDE_GIF.get()) {
+            GifPlayer.preload();
             boolean active = Sandevistan.isActive(mc.player);
             if (active && !wasSandevistan) GifPlayer.play();
             wasSandevistan = active;

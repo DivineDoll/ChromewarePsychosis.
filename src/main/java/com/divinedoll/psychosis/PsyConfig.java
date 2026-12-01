@@ -27,7 +27,11 @@ public final class PsyConfig {
     public static final ModConfigSpec.IntValue OVERLOAD_MAX_USES;
     public static final ModConfigSpec.IntValue OVERLOAD_WINDOW_MINUTES;
 
+    public static final ModConfigSpec.IntValue OVERLOAD_COOLDOWN_SECONDS;
     public static final ModConfigSpec.BooleanValue MANTIS_CLIMB;
+    public static final ModConfigSpec.BooleanValue MANTIS_AUTO;
+    public static final ModConfigSpec.BooleanValue MANTIS_MARKS;
+    public static final ModConfigSpec.BooleanValue ROPES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -71,11 +75,21 @@ public final class PsyConfig {
                 .define("noCooldown", true);
         OVERLOAD_MIN_USES = b.defineInRange("overloadMinUses", 3, 1, 50);
         OVERLOAD_MAX_USES = b.defineInRange("overloadMaxUses", 8, 1, 50);
+        OVERLOAD_COOLDOWN_SECONDS = b.comment("Tiempo de espera (segundos) en el que no se puede usar el Sandevistan despues de una sobrecarga. 0 = sin espera.")
+                .defineInRange("overloadCooldownSeconds", 90, 0, 3600);
         OVERLOAD_WINDOW_MINUTES = b.defineInRange("overloadWindowMinutes", 20, 1, 240);
         b.pop();
         b.push("mantis");
         MANTIS_CLIMB = b.comment("Escalar paredes con las dos Mantis Blades desplegadas.")
                 .define("wallClimb", true);
+        MANTIS_AUTO = b.comment("Acercarte a una pared (avanzando) saca las cuchillas solas y te agarra. Agacharte lo evita.")
+                .define("autoClimb", true);
+        MANTIS_MARKS = b.comment("Las cuchillas dejan marcas de corte en el bloque (solo visuales, en tu pantalla).")
+                .define("scratchMarks", true);
+        b.pop();
+        b.push("ropes");
+        ROPES = b.comment("Cables que se lanzan a un bloque y te jalan hacia el (tecla configurable).")
+                .define("enabled", true);
         b.pop();
         SPEC = b.build();
     }

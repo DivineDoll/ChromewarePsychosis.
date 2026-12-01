@@ -36,6 +36,10 @@ public final class ClientClimb {
     private static boolean jumpWasDown;
     private static boolean leftNext;
     private static int mode;
+    private static int age;
+    private static int stabDelay;
+    private static int stabsLeft;
+    private static int hints;
 
     static void tick(PlayerTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
@@ -45,28 +49,44 @@ public final class ClientClimb {
         boolean jumpPressed = jumpDown && !jumpWasDown;
         jumpWasDown = jumpDown;
 
-        boolean allowed = PsyConfig.MANTIS_CLIMB.get() && Climb.bladesOut(p) && !p.isSpectator()
+        boolean allowed = PsyConfig.MANTIS_CLIMB.get() && Climb.ready(p) && !p.isSpectator()
                 && !p.getAbilities().flying && !p.isPassenger() && !p.isInWater() && !p.isFallFlying();
 
         if (wall == null) {
             Direction facing = p.getDirection();
-            if (allowed && cooldown == 0 && !p.onGround() && !p.input.shiftKeyDown
-                    && p.input.forwardImpulse > 0 && touches(p, facing, 0.9)) {
+            // acercarse a una pared alta avanzando basta: saca las cuchillas, las echa hacia atras y las clava
+            if (allowed && cooldown == 0 && !p.input.shiftKeyDown && p.input.forwardImpulse > 0
+                    && (!p.onGround() || p.horizontalCollision)
+                    && touches(p, facing, 0.9) && touches(p, facing, 0.5)) {
                 wall = facing;
-                stab(p);
-                stab(p);
-                p.displayClientMessage(Component.translatable("message.chromeware_psychosis.climb_hint"), true);
+                age = 0;
+                stabsLeft = 2;
+                stabDelay = 3;
+                if (hints++ < 3) p.displayClientMessage(Component.translatable("message.chromeware_psychosis.climb_hint"), true);
                 setMode(p, ClimbState.BOTH);
             } else return;
         }
 
         boolean bothClicks = mc.options.keyAttack.isDown() && mc.options.keyUse.isDown();
-        if (!allowed || p.input.shiftKeyDown || bothClicks || p.onGround()) {
+        if (!allowed || p.input.shiftKeyDown || bothClicks || (p.onGround() && p.input.forwardImpulse <= 0)) {
             release(10);
             return;
         }
 
+        age++;
+        if (stabsLeft > 0 && --stabDelay <= 0) {
+            stab(p);
+            stabsLeft--;
+            stabDelay = 2;
+        }
+
         Vec3 forward = new Vec3(wall.getStepX(), 0, wall.getStepZ());
+        // mientras las cuchillas se echan hacia atras y se clavan, el jugador se queda quieto
+        if (age <= 4) {
+            p.setDeltaMovement(forward.scale(0.05));
+            p.resetFallDistance();
+            return;
+        }
         Vec3 left = new Vec3(forward.z, 0, -forward.x);
         float side = Math.signum(p.input.leftImpulse);
         float up = Math.signum(p.input.forwardImpulse);
@@ -79,7 +99,8 @@ public final class ClientClimb {
         int wanted = !aside ? ClimbState.BOTH : turned > 0 ? ClimbState.LEFT_HAND : ClimbState.RIGHT_HAND;
         if (wanted != mode) {
             setMode(p, wanted);
-            stab(p);
+            stabsLeft = 1;
+            stabDelay = 3;
         }
 
         if (aside) {
@@ -141,6 +162,7 @@ public final class ClientClimb {
         BlockPos pos = BlockPos.containing(p.getX() + wall.getStepX() * 0.6, p.getEyeY(), p.getZ() + wall.getStepZ() * 0.6);
         BlockState state = p.level().getBlockState(pos);
         if (state.isAir()) return;
+        ScratchMarks.add(p.level(), pos, wall.getOpposite(), p.getY() + 0.9 + p.getRandom().nextDouble() * 0.9, leftNext);
         double x = p.getX() + wall.getStepX() * 0.35;
         double z = p.getZ() + wall.getStepZ() * 0.35;
         for (int i = 0; i < 6; i++) {
@@ -177,11 +199,26 @@ public final class ClientClimb {
         p.yBodyRot = yaw;
     }
 
+    /** Marcas de los demas jugadores colgados (llegan cada segundo con la sincronizacion). */
+    public static void remoteMark(int entityId, int newMode, float wallYaw) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || newMode == ClimbState.NONE) return;
+        net.minecraft.world.entity.Entity ent = mc.level.getEntity(entityId);
+        if (ent == null || ent == mc.player) return;
+        Direction w = Direction.fromYRot(wallYaw);
+        BlockPos pos = BlockPos.containing(ent.getX() + w.getStepX() * 0.6, ent.getY() + 1.2, ent.getZ() + w.getStepZ() * 0.6);
+        ScratchMarks.add(mc.level, pos, w.getOpposite(), ent.getY() + 0.9 + mc.level.random.nextDouble() * 0.9,
+                mc.level.random.nextBoolean());
+    }
+
     static void reset() {
+        ScratchMarks.clear();
         wall = null;
         cooldown = 0;
         stepTicks = 0;
         mode = ClimbState.NONE;
+        age = 0;
+        stabsLeft = 0;
         ClimbState.clear();
     }
 
