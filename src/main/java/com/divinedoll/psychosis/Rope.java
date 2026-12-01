@@ -1,5 +1,6 @@
 package com.divinedoll.psychosis;
 
+import com.chromeware.monowire.MonowireImplant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -18,10 +19,15 @@ public final class Rope {
     private record Hook(Vec3 target, long since) {}
     private static final Map<UUID, Hook> HOOKS = new HashMap<>();
 
+    /** Hace falta el Monowire de Chromeware instalado y desplegado. */
+    public static boolean allowed(net.minecraft.world.entity.player.Player p) {
+        return PsyConfig.ROPES.get() && MonowireImplant.installed(p) && MonowireImplant.deployed(p);
+    }
+
     static void receive(RopePayload p, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            if (!p.active() || !PsyConfig.ROPES.get()) { stop(sp); return; }
+            if (!p.active() || !allowed(sp)) { stop(sp); return; }
             Vec3 target = new Vec3(p.x(), p.y(), p.z());
             Vec3 eye = sp.getEyePosition();
             if (eye.distanceTo(target) > RANGE + 3.0) { stop(sp); return; }
@@ -37,7 +43,7 @@ public final class Rope {
     static void tick(ServerPlayer sp) {
         Hook h = HOOKS.get(sp.getUUID());
         if (h == null) return;
-        if (sp.level().getGameTime() - h.since() > MAX_TICKS || !PsyConfig.ROPES.get()) { stop(sp); return; }
+        if (sp.level().getGameTime() - h.since() > MAX_TICKS || !allowed(sp)) { stop(sp); return; }
         sp.resetFallDistance();
         if (sp.tickCount % 20 == 0) tell(sp, true, h.target());
     }

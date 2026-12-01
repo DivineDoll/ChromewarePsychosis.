@@ -108,8 +108,8 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
         float aim = -1.5708f - up;
         float k = Mth.clamp(hook.age() / ClientRope.FLIGHT, 0f, 1f);
         float x = k < 0.5f ? psy$lerp(0f, 0.8f, k / 0.5f) : psy$lerp(0.8f, aim, (k - 0.5f) / 0.5f);
-        psy$rot(m.rightArm, x, 0f, 0.1f);
-        psy$rot(m.leftArm, x, 0f, -0.1f);
+        boolean rightArm = ClientRope.arm(e) == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        psy$rot(rightArm ? m.rightArm : m.leftArm, x, 0f, rightArm ? 0.1f : -0.1f);
         if (k >= 1f) {
             // pegado a la pared o colgando: las piernas se recogen un poco
             psy$rot(m.rightLeg, -0.3f, 0f, 0.08f);

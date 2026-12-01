@@ -8,5 +8,6 @@
   "message.chromeware_psychosis.overload_wait": "The Sandevistan is still overheated. Wait %s s.",
   "message.chromeware_psychosis.rope_miss": "Nothing in reach of the cables.",
   "key.chromeware_psychosis.rope": "Fire cables",
-  "key.categories.chromeware_psychosis": "Chromeware Psychosis"
+  "key.categories.chromeware_psychosis": "Chromeware Psychosis",
+  "message.chromeware_psychosis.rope_need": "You need the Monowire installed and deployed."
 }

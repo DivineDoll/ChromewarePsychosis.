@@ -88,7 +88,7 @@ public final class PsyConfig {
                 .define("scratchMarks", true);
         b.pop();
         b.push("ropes");
-        ROPES = b.comment("Cables que se lanzan a un bloque y te jalan hacia el (tecla configurable).")
+        ROPES = b.comment("Cable del Monowire: con el Monowire desplegado, la tecla lo lanza a un bloque y te jala hacia el.")
                 .define("enabled", true);
         b.pop();
         SPEC = b.build();

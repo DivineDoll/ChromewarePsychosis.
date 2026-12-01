@@ -1,5 +1,6 @@
 package com.divinedoll.psychosis.client;
 
+import com.chromeware.monowire.MonowireImplant;
 import com.divinedoll.psychosis.PsyConfig;
 import com.divinedoll.psychosis.Rope;
 import com.divinedoll.psychosis.RopePayload;
@@ -24,7 +25,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.ClipContext;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -54,6 +57,11 @@ public final class ClientRope {
 
     private static final Map<Integer, Hook> HOOKS = new HashMap<>();
 
+    /** Brazo del Monowire del jugador (el cable sale de esa mano). */
+    public static HumanoidArm arm(LivingEntity e) {
+        return e instanceof Player pl ? MonowireImplant.side(pl) : HumanoidArm.RIGHT;
+    }
+
     public static Hook get(int entityId) { return HOOKS.get(entityId); }
 
     static void remote(RopeSyncPayload p) {
@@ -70,6 +78,10 @@ public final class ClientRope {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.screen != null || p.isSpectator()) return;
         if (!PsyConfig.ROPES.get()) return;
+        if (!Rope.allowed(p)) {
+            p.displayClientMessage(Component.translatable("message.chromeware_psychosis.rope_need"), true);
+            return;
+        }
         if (HOOKS.containsKey(p.getId())) { release(p); return; }
         Vec3 eye = p.getEyePosition();
         BlockHitResult hit = mc.level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(Rope.RANGE)),
@@ -95,7 +107,7 @@ public final class ClientRope {
         Hook h = HOOKS.get(p.getId());
         if (h == null) return;
         float age = h.age();
-        if (age > Rope.MAX_TICKS || p.isSpectator() || p.isPassenger() || p.isDeadOrDying() || !PsyConfig.ROPES.get()) {
+        if (age > Rope.MAX_TICKS || p.isSpectator() || p.isPassenger() || p.isDeadOrDying() || !Rope.allowed(p)) {
             release(p);
             return;
         }
@@ -170,7 +182,8 @@ public final class ClientRope {
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
             Vec3 base = le.getPosition(pt).add(0, le.getBbHeight() * 0.62, 0).add(fwd.scale(0.35));
 
-            for (int side = -1; side <= 1; side += 2) {
+            {
+                int side = arm(le) == HumanoidArm.RIGHT ? 1 : -1;
                 Vec3 start = base.add(right.scale(0.4 * side));
                 Vec3 tip = start.add(h.target.subtract(start).scale(1.0 - Math.pow(1.0 - fly, 2)));
                 float r = side < 0 ? 0.1f : 1.0f, g = side < 0 ? 0.95f : 0.15f, b = side < 0 ? 1.0f : 0.75f;
