@@ -3,4 +3,5 @@ build/
 run/
 .idea/
 *.iml
+# No subir jars de terceros (Chromeware es All Rights Reserved)
 libs/*.jar
