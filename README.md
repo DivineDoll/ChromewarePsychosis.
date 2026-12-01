@@ -1,0 +1,24 @@
+# Chromeware Psychosis (addon de Create: Chromeware 1.3.x)
+
+NeoForge 1.21.1 · requiere Create 6.0+ y Chromeware 1.3.x.
+Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
+
+## Qué hace
+1. **Disfraces**: con cibersicosis, mascotas y animales se ven como zombie/husk/esqueleto/araña/creeper/drowned; aldeanos y comerciantes como pillagers (con ballesta).
+2. **Irreversible**: si Chromeware la quita (inmunosupresor militar, morir), se vuelve a poner.
+3. **Única cura**: quitarte casi todo el chrome. Solo se permiten los implantes de la lista `averageImplants` (por defecto: Kiroshi básico, biomonitor y prótesis). Con eso tu humanidad sube poco a poco (`recoveryPerMinute`) hasta `releaseAtHumanity`. Si metes más chrome, la recuperación se pausa.
+4. **Calma**: una mascota propia a menos de `petCalmRange` bloques te calma mientras esté cerca. Un inmunosupresor también te calma un rato (estándar 60 s, militar 180 s). Ninguna de las dos cosas cura.
+5. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
+6. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera).
+
+## Compilar
+1. Copia a `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar`.
+2. Tu GIF va en `src/main/resources/assets/chromeware_psychosis/textures/gui/sandevistan.gif`.
+3. `gradle build` (o abre la carpeta en IntelliJ). El jar queda en `build/libs/`.
+
+## Aviso
+- No pude compilar ni probar en el juego (sin toolchain de Minecraft). Revisé la API de Chromeware leyendo su bytecode, pero puede haber errores de compilación que corregir.
+- Usa 3 mixins sobre clases internas de Chromeware (`Cyberpsycho`, `Cyberpsycho$Disguise` y `Humanity`): pueden romperse con otra versión. El rango de versión está limitado a 1.3.x.
+- El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
+- Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
+- Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan: siguen funcionando igual.

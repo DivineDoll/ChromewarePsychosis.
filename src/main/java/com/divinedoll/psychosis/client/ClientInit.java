@@ -1,0 +1,24 @@
+package com.divinedoll.psychosis.client;
+
+import com.divinedoll.psychosis.PsychosisAddon;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+public final class ClientInit {
+    public static void init(IEventBus modBus) {
+        modBus.addListener((RegisterGuiLayersEvent e) ->
+                e.registerAboveAll(ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "psychosis"), ClientPsy::renderLayer));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> ClientPsy.tick());
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> ClientPsy.cameraAngles(e));
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> ClientPsy.fov(e));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> ClientPsy.renderGhost(e));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientPsy.reset());
+    }
+    private ClientInit() {}
+}

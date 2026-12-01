@@ -1,0 +1,44 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "chromeware_psychosis"
+version = "${version}"
+displayName = "Chromeware Psychosis"
+authors = "DivineDoll"
+description = '''
+Addon de Create: Chromeware. Cibersicosis irreversible (solo se cura quitando el chrome),
+ilusiones al matar a tu mascota, mascotas que te calman y Sandevistan con GIF y sobrecarga.
+'''
+
+[[mixins]]
+config = "chromeware_psychosis.mixins.json"
+
+[[dependencies.chromeware_psychosis]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.219,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.chromeware_psychosis]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.chromeware_psychosis]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.chromeware_psychosis]]
+modId = "chromeware"
+type = "required"
+versionRange = "[1.3.0,1.4)"
+ordering = "AFTER"
+side = "BOTH"
