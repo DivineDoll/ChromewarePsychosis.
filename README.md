@@ -8,8 +8,9 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 2. **Irreversible**: si Chromeware la quita (inmunosupresor militar, morir), se vuelve a poner.
 3. **Única cura**: quitarte casi todo el chrome. Solo se permiten los implantes de la lista `averageImplants` (por defecto: Kiroshi básico, biomonitor y prótesis). Con eso tu humanidad sube poco a poco (`recoveryPerMinute`) hasta `releaseAtHumanity`. Si metes más chrome, la recuperación se pausa.
 4. **Calma**: una mascota propia a menos de `petCalmRange` bloques te calma mientras esté cerca. Un inmunosupresor también te calma un rato (estándar 60 s, militar 180 s). Ninguna de las dos cosas cura.
-5. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
-6. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera).
+5. **Ojos por toda la pantalla**: en cibersicosis total (sin calmar) ves los ojos de tu skin por todos lados (`psychoEyes`).
+6. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
+7. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera).
 
 ## Compilar
 1. Copia a `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar`.

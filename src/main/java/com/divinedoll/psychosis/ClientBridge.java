@@ -8,5 +8,8 @@ public final class ClientBridge {
     public static void petIllusion(PetIllusionPayload payload, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientPsy.startIllusion(payload));
     }
+    public static void psycho(PsychoPayload payload, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientPsy.setPsycho(payload.active()));
+    }
     private ClientBridge() {}
 }

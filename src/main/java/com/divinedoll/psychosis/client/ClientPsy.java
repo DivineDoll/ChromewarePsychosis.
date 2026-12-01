@@ -26,6 +26,8 @@ public final class ClientPsy {
     private static int illusionEnd = -1;
     private static Entity ghost;
     private static boolean wasSandevistan;
+    private static boolean psycho;
+    private static float psychoLevel;
 
     // ------------------------------------------------------------------ estado
     public static void startIllusion(PetIllusionPayload p) {
@@ -38,7 +40,11 @@ public final class ClientPsy {
         if (ghost != null) ghost.noPhysics = true;
     }
 
+    public static void setPsycho(boolean on) { psycho = on; }
+
     static void reset() {
+        psycho = false;
+        psychoLevel = 0f;
         illusionStart = illusionEnd = -1;
         ghost = null;
         wasSandevistan = false;
@@ -48,6 +54,7 @@ public final class ClientPsy {
         ticks++;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
+        psychoLevel = Mth.clamp(psychoLevel + (psycho ? 1f : -1f) / 40f, 0f, 1f);
         if (ghost != null) ghost.tickCount++;
         if (illusionEnd >= 0 && ticks > illusionEnd) { illusionStart = illusionEnd = -1; ghost = null; }
 
@@ -86,12 +93,13 @@ public final class ClientPsy {
     // ------------------------------------------------------------------ HUD
     static void renderLayer(GuiGraphics g, DeltaTracker dt) {
         GifPlayer.render(g);
+        if (psychoLevel > 0f) { drawEyes(g, psychoLevel, true); return; }
         float k = intensity();
-        if (k > 0f) drawEyes(g, k);
+        if (k > 0f) drawEyes(g, k, false);
     }
 
     /** Los ojos de tu skin alrededor de la pantalla + viñeta roja. */
-    private static void drawEyes(GuiGraphics g, float k) {
+    private static void drawEyes(GuiGraphics g, float k, boolean full) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int w = g.guiWidth(), h = g.guiHeight();
@@ -104,11 +112,15 @@ public final class ClientPsy {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RandomSource r = RandomSource.create(ticks / 5L * 7919L);
-        for (int i = 0; i < 22; i++) {
+        int count = full ? 70 : 22;
+        for (int i = 0; i < count; i++) {
             int scale = 3 + r.nextInt(6);            // pixeles de pantalla por pixel de skin
             int ew = 6 * scale, eh = 2 * scale;      // 6x2 px de la skin = los dos ojos
             int x, y;
-            switch (r.nextInt(4)) {
+            if (full) {
+                x = r.nextInt(Math.max(1, w - ew));
+                y = r.nextInt(Math.max(1, h - eh));
+            } else switch (r.nextInt(4)) {
                 case 0 -> { x = r.nextInt(Math.max(1, w - ew)); y = r.nextInt(Math.max(1, h / 6)); }
                 case 1 -> { x = r.nextInt(Math.max(1, w - ew)); y = h - eh - r.nextInt(Math.max(1, h / 6)); }
                 case 2 -> { x = r.nextInt(Math.max(1, w / 8)); y = r.nextInt(Math.max(1, h - eh)); }

@@ -1,5 +1,6 @@
 package com.divinedoll.psychosis;
 
+import com.chromeware.cyberware.SandevistanState;
 import com.chromeware.sandevistan.Sandevistan;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -20,6 +21,10 @@ public final class Overload {
     private static final Map<UUID, Integer> LIMIT = new HashMap<>();
 
     static void tick(ServerPlayer p) {
+        // Sin cooldown: Chromeware no deja activarlo mientras cooldown() > 0, asi que lo ponemos a cero.
+        if (PsyConfig.SANDE_NO_COOLDOWN.get() && !Sandevistan.isActive(p) && Sandevistan.state(p).cooldown() > 0) {
+            Sandevistan.state(p, SandevistanState.READY);
+        }
         if (!PsyConfig.SANDE_OVERLOAD.get()) return;
         boolean active = Sandevistan.isActive(p);
         boolean was = WAS_ACTIVE.getOrDefault(p.getUUID(), false);

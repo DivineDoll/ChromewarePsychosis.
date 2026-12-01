@@ -40,6 +40,8 @@ public class PsychosisAddon {
     }
 
     private void payloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(PetIllusionPayload.TYPE, PetIllusionPayload.CODEC, ClientBridge::petIllusion);
+        var reg = event.registrar("1");
+        reg.playToClient(PetIllusionPayload.TYPE, PetIllusionPayload.CODEC, ClientBridge::petIllusion);
+        reg.playToClient(PsychoPayload.TYPE, PsychoPayload.CODEC, ClientBridge::psycho);
     }
 }

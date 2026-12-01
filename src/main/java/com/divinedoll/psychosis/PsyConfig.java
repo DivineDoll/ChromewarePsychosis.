@@ -13,6 +13,7 @@ public final class PsyConfig {
     public static final ModConfigSpec.IntValue MILITARY_CALM_SECONDS;
     public static final ModConfigSpec.BooleanValue PET_CALM;
     public static final ModConfigSpec.DoubleValue PET_CALM_RANGE;
+    public static final ModConfigSpec.BooleanValue PSYCHO_EYES;
     public static final ModConfigSpec.BooleanValue PET_KILL_ILLUSION;
     public static final ModConfigSpec.IntValue ILLUSION_SECONDS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> AVERAGE_IMPLANTS;
@@ -21,6 +22,7 @@ public final class PsyConfig {
     public static final ModConfigSpec.DoubleValue RELEASE_AT_HUMANITY;
     public static final ModConfigSpec.BooleanValue SANDE_GIF;
     public static final ModConfigSpec.BooleanValue SANDE_OVERLOAD;
+    public static final ModConfigSpec.BooleanValue SANDE_NO_COOLDOWN;
     public static final ModConfigSpec.IntValue OVERLOAD_MIN_USES;
     public static final ModConfigSpec.IntValue OVERLOAD_MAX_USES;
     public static final ModConfigSpec.IntValue OVERLOAD_WINDOW_MINUTES;
@@ -39,6 +41,8 @@ public final class PsyConfig {
         PET_CALM = b.comment("Tener una mascota propia cerca calma al cibersicopata mientras esta cerca.")
                 .define("petCalm", true);
         PET_CALM_RANGE = b.defineInRange("petCalmRange", 6.0, 1.0, 64.0);
+        PSYCHO_EYES = b.comment("Con cibersicosis total (sin calmar): ojos de tu skin por toda la pantalla.")
+                .define("psychoEyes", true);
         PET_KILL_ILLUSION = b.comment("Al matar a tu propia mascota: ilusion, camara distorsionada y ojos de tu skin en pantalla.")
                 .define("petKillIllusion", true);
         ILLUSION_SECONDS = b.defineInRange("illusionSeconds", 25, 5, 300);
@@ -61,6 +65,8 @@ public final class PsyConfig {
         b.push("sandevistan");
         SANDE_GIF = b.define("gifOverlay", true);
         SANDE_OVERLOAD = b.define("overload", true);
+        SANDE_NO_COOLDOWN = b.comment("Quita el cooldown del Sandevistan: se puede usar seguido hasta que llegue la sobrecarga (3-8 usos).")
+                .define("noCooldown", true);
         OVERLOAD_MIN_USES = b.defineInRange("overloadMinUses", 3, 1, 50);
         OVERLOAD_MAX_USES = b.defineInRange("overloadMaxUses", 8, 1, 50);
         OVERLOAD_WINDOW_MINUTES = b.defineInRange("overloadWindowMinutes", 20, 1, 240);
