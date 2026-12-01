@@ -26,8 +26,8 @@ jobs:
           gradle-version: 8.10.2
       - name: Preparar libs/
         env:
-          CW_URL: ${{ inputs.chromeware_url || secrets.CHROMEWARE_JAR_URL }}
-          CR_URL: ${{ inputs.create_url || secrets.CREATE_JAR_URL }}
+          CW_URL: https://mediafilez.forgecdn.net/files/9612/778/chromeware-1.3.0.jar
+          CR_URL: https://mediafilez.forgecdn.net/files/7963/363/create-1.21.1-6.0.10.jar
         run: |
           mkdir -p libs
           get() {
