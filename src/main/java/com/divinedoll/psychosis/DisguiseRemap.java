@@ -4,7 +4,7 @@ import com.chromeware.humanity.Cyberpsycho.Disguise;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.AmbientCreature;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.OwnableEntity;

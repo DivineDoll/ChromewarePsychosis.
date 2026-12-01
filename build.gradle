@@ -25,8 +25,8 @@ dependencies {
     // Pon aquí los jars (carpeta libs/): chromeware-1_3_0.jar y create-1_21_1-6_0_10.jar
     compileOnly   files('libs/chromeware-1_3_0.jar')
     compileOnly   files('libs/create-1_21_1-6_0_10.jar')
-    runtimeOnly  files('libs/chromeware-1_3_0.jar')
-    runtimeOnly  files('libs/create-1_21_1-6_0_10.jar')
+    localRuntime  files('libs/chromeware-1_3_0.jar')
+    localRuntime  files('libs/create-1_21_1-6_0_10.jar')
     compileOnly   'org.spongepowered:mixin:0.8.5'
 }
 
