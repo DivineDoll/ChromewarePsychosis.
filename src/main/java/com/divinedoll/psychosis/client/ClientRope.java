@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.ClipContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,7 +64,7 @@ public final class ClientRope {
 
     public static Hook get(int entityId) { return HOOKS.get(entityId); }
 
-    static void remote(RopeSyncPayload p) {
+    public static void remote(RopeSyncPayload p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && p.entityId() == mc.player.getId()) return;
         if (!p.active()) { HOOKS.remove(p.entityId()); return; }
