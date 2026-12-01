@@ -9,6 +9,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public final class ClientInit {
     public static void init(IEventBus modBus) {
@@ -18,7 +19,9 @@ public final class ClientInit {
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> ClientPsy.cameraAngles(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> ClientPsy.fov(e));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> ClientPsy.renderGhost(e));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientPsy.reset());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientPsy.reset(); ClientClimb.reset(); });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> ClientClimb.tick(e));
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> ClientClimb.turnBody(e));
     }
     private ClientInit() {}
 }

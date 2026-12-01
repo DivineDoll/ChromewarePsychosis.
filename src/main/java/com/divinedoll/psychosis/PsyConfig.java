@@ -27,6 +27,8 @@ public final class PsyConfig {
     public static final ModConfigSpec.IntValue OVERLOAD_MAX_USES;
     public static final ModConfigSpec.IntValue OVERLOAD_WINDOW_MINUTES;
 
+    public static final ModConfigSpec.BooleanValue MANTIS_CLIMB;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("cyberpsychosis");
@@ -70,6 +72,10 @@ public final class PsyConfig {
         OVERLOAD_MIN_USES = b.defineInRange("overloadMinUses", 3, 1, 50);
         OVERLOAD_MAX_USES = b.defineInRange("overloadMaxUses", 8, 1, 50);
         OVERLOAD_WINDOW_MINUTES = b.defineInRange("overloadWindowMinutes", 20, 1, 240);
+        b.pop();
+        b.push("mantis");
+        MANTIS_CLIMB = b.comment("Escalar paredes con las dos Mantis Blades desplegadas.")
+                .define("wallClimb", true);
         b.pop();
         SPEC = b.build();
     }

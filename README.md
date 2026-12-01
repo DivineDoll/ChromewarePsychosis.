@@ -11,6 +11,7 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 5. **Ojos por toda la pantalla**: en cibersicosis total (sin calmar) ves los ojos de tu skin por todos lados (`psychoEyes`).
 6. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
 7. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera).
+8. **Escalada con Mantis Blades**: con las dos cuchillas desplegadas, salta y avanza contra una pared. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, mirar hacia un lado te cuelga de una sola cuchilla (Salto te lanza hacia donde miras), Salto te impulsa, y Agacharse (o atacar + usar) te suelta.
 
 ## Compilar
 1. Copia a `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar`.

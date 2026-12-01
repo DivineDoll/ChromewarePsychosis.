@@ -43,5 +43,7 @@ public class PsychosisAddon {
         var reg = event.registrar("1");
         reg.playToClient(PetIllusionPayload.TYPE, PetIllusionPayload.CODEC, ClientBridge::petIllusion);
         reg.playToClient(PsychoPayload.TYPE, PsychoPayload.CODEC, ClientBridge::psycho);
+        reg.playToServer(ClimbPayload.TYPE, ClimbPayload.CODEC, Climb::receive);
+        reg.playToClient(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC, ClimbState::sync);
     }
 }
