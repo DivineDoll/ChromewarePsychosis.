@@ -26,3 +26,4 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 - El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
 - Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
 - Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan: siguen funcionando igual.
+11. **Chip de Psicosis** (`chromeware_psychosis:psychosis_chip`): chip USB rojo con circuito verde, del mismo tipo que el Sandevistan. Se instala con el kit de clinica en la misma ranura del Sandevistan (sistema operativo). Aun sin habilidades.

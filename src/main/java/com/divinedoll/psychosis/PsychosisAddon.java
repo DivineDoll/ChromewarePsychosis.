@@ -1,5 +1,6 @@
 package com.divinedoll.psychosis;
 
+import com.chromeware.ChromewareTabs;
 import com.divinedoll.psychosis.client.ClientInit;
 import com.mojang.serialization.Codec;
 import java.util.function.Supplier;
@@ -10,6 +11,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -31,12 +33,18 @@ public class PsychosisAddon {
 
     public PsychosisAddon(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
+        PsyItems.ITEMS.register(modBus);
+        modBus.addListener(this::tabs);
         container.registerConfig(ModConfig.Type.COMMON, PsyConfig.SPEC);
         modBus.addListener(this::payloads);
         NeoForge.EVENT_BUS.register(ServerEvents.class);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientInit.init(modBus);
         }
+    }
+
+    private void tabs(BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey().equals(ChromewareTabs.IMPLANTS.getKey())) e.accept(PsyItems.CHIP.get());
     }
 
     private void payloads(RegisterPayloadHandlersEvent event) {
