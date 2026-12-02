@@ -26,3 +26,4 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 - El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
 - Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
 - Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan: siguen funcionando igual.
+11. **Textura del Sandevistan**: el item `chromeware:sandevistan` usa un chip USB rojo con circuito verde (estilo Cyberdeck). Sigue siendo el mismo item, asi que se instala en la misma ranura. Reemplaza `chromeware:textures/item/sandevistan.png`.
