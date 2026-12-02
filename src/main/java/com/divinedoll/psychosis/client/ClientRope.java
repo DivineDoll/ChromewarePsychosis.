@@ -1,5 +1,7 @@
 package com.divinedoll.psychosis.client;
 
+import com.chromeware.client.monowire.MonowireCableRenderer;
+import com.chromeware.monowire.MonowireAnchors;
 import com.chromeware.monowire.MonowireImplant;
 import com.divinedoll.psychosis.PsyConfig;
 import com.divinedoll.psychosis.Rope;
@@ -15,7 +17,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -159,14 +160,15 @@ public final class ClientRope {
         }
     }
 
+    /** Dibuja el cable con el propio renderizador del Monowire de Chromeware (mismo material y color). */
     static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || HOOKS.isEmpty()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HOOKS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = e.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        VertexConsumer vc = buffers.getBuffer(MonowireCableRenderer.TYPE);
         PoseStack.Pose pose = e.getPoseStack().last();
         float t = (mc.level.getGameTime() + pt);
 
@@ -174,39 +176,35 @@ public final class ClientRope {
             Entity ent = mc.level.getEntity(en.getKey());
             if (!(ent instanceof LivingEntity le)) continue;
             Hook h = en.getValue();
-            float age = h.age();
-            float fly = Mth.clamp(age / FLIGHT, 0f, 1f);
+            float fly = Mth.clamp(h.age() / FLIGHT, 0f, 1f);
             float slack = (1f - fly) * 0.6f + 0.04f;          // floja al lanzarse, tensa al jalar
             double yaw = Math.toRadians(Mth.rotLerp(pt, le.yBodyRotO, le.yBodyRot));
             Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-            Vec3 base = le.getPosition(pt).add(0, le.getBbHeight() * 0.62, 0).add(fwd.scale(0.35));
+            HumanoidArm arm = arm(le);
+            int side = arm == HumanoidArm.RIGHT ? 1 : -1;
 
-            {
-                int side = arm(le) == HumanoidArm.RIGHT ? 1 : -1;
-                Vec3 start = base.add(right.scale(0.4 * side));
-                Vec3 tip = start.add(h.target.subtract(start).scale(1.0 - Math.pow(1.0 - fly, 2)));
-                float r = side < 0 ? 0.1f : 1.0f, g = side < 0 ? 0.95f : 0.15f, b = side < 0 ? 1.0f : 0.75f;
-                Vec3 prev = null;
-                int n = 16;
-                for (int i = 0; i <= n; i++) {
-                    float u = i / (float) n;
-                    double sag = Math.sin(Math.PI * u) * slack;
-                    double wig = Math.sin(u * 14 + t * 0.9 + side) * slack * 0.5;
-                    Vec3 pt3 = start.add(tip.subtract(start).scale(u)).add(0, -sag, 0).add(right.scale(wig));
-                    if (prev != null) {
-                        Vec3 a = prev.subtract(cam), c = pt3.subtract(cam);
-                        Vec3 d = c.subtract(a);
-                        double len = Math.max(1e-4, d.length());
-                        float nx = (float) (d.x / len), ny = (float) (d.y / len), nz = (float) (d.z / len);
-                        vc.addVertex(pose, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, b, 1f).setNormal(pose, nx, ny, nz);
-                        vc.addVertex(pose, (float) c.x, (float) c.y, (float) c.z).setColor(r, g, b, 1f).setNormal(pose, nx, ny, nz);
-                    }
-                    prev = pt3;
-                }
+            // la salida del cable: la mano del Monowire segun Chromeware; si no responde, una aproximacion
+            Vec3 start = le.getPosition(pt).add(0, le.getBbHeight() * 0.62, 0).add(fwd.scale(0.35)).add(right.scale(0.4 * side));
+            if (le instanceof Player pl) {
+                try {
+                    Vec3 grip = MonowireAnchors.grip(pl, arm);
+                    if (grip != null && !Double.isNaN(grip.x) && grip.distanceTo(le.position()) < 4.0) start = grip;
+                } catch (RuntimeException ignored) { }
             }
+
+            Vec3 tip = start.add(h.target.subtract(start).scale(1.0 - Math.pow(1.0 - fly, 2)));
+            int n = 16;
+            Vec3[] pts = new Vec3[n + 1];
+            for (int i = 0; i <= n; i++) {
+                float u = i / (float) n;
+                double sag = Math.sin(Math.PI * u) * slack;
+                double wig = Math.sin(u * 14 + t * 0.9 + side) * slack * 0.5;
+                pts[i] = start.add(tip.subtract(start).scale(u)).add(0, -sag, 0).add(right.scale(wig));
+            }
+            MonowireCableRenderer.curve(pose, vc, pts, cam);
         }
-        buffers.endBatch(RenderType.lines());
+        buffers.endBatch(MonowireCableRenderer.TYPE);
     }
 
     static void reset() { HOOKS.clear(); }
