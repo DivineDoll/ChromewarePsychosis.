@@ -10,5 +10,9 @@
   "key.chromeware_psychosis.rope": "Lanzar cables",
   "key.categories.chromeware_psychosis": "Chromeware Psychosis",
   "message.chromeware_psychosis.rope_need": "Necesitas el Monowire instalado y desplegado.",
-  "item.chromeware_psychosis.psychosis_chip": "Chip de Psicosis"
+  "item.chromeware_psychosis.capri_chip": "Chip de Capri",
+  "item.chromeware_psychosis.clinic_kit": "Kit de clínica",
+  "message.chromeware_psychosis.no_space": "No hay espacio libre (%s x %s x %s)",
+  "message.chromeware_psychosis.missing": "Falta la estructura de la clínica",
+  "itemGroup.chromeware_psychosis": "Chromeware Psychosis"
 }

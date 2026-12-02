@@ -4,6 +4,10 @@ import com.chromeware.ChromewareTabs;
 import com.divinedoll.psychosis.client.ClientInit;
 import com.mojang.serialization.Codec;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,9 +35,20 @@ public class PsychosisAddon {
     public static final Supplier<AttachmentType<Boolean>> RECOVERING = ATTACHMENTS.register("recovering",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+    /** Pestana propia con el chip y el kit de clinica. */
+    public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.chromeware_psychosis"))
+            .icon(() -> PsyItems.CHIP.get().getDefaultInstance())
+            .displayItems((params, out) -> {
+                out.accept(PsyItems.CHIP.get());
+                out.accept(PsyItems.CLINIC_KIT.get());
+            }).build());
+
     public PsychosisAddon(IEventBus modBus, ModContainer container) {
         ATTACHMENTS.register(modBus);
         PsyItems.ITEMS.register(modBus);
+        TABS.register(modBus);
         modBus.addListener(this::tabs);
         container.registerConfig(ModConfig.Type.COMMON, PsyConfig.SPEC);
         modBus.addListener(this::payloads);
@@ -44,7 +59,9 @@ public class PsychosisAddon {
     }
 
     private void tabs(BuildCreativeModeTabContentsEvent e) {
+        // el chip, tambien en la pestana de implantes de Chromeware; el kit, en Herramientas y utilidades
         if (e.getTabKey().equals(ChromewareTabs.IMPLANTS.getKey())) e.accept(PsyItems.CHIP.get());
+        if (e.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) e.accept(PsyItems.CLINIC_KIT.get());
     }
 
     private void payloads(RegisterPayloadHandlersEvent event) {
