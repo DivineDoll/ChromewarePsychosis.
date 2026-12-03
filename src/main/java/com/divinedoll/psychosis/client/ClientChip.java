@@ -9,7 +9,7 @@ public final class ClientChip {
     public static final float TICKS = 40f;
     private static final Map<Integer, Long> START = new HashMap<>();
 
-    static void start(int entityId) { START.put(entityId, System.currentTimeMillis()); }
+    public static void start(int entityId) { START.put(entityId, System.currentTimeMillis()); }
 
     /** Progreso 0..1, o -1 si no esta insertandose el chip. */
     public static float progress(int entityId) {
@@ -20,7 +20,7 @@ public final class ClientChip {
         return age / TICKS;
     }
 
-    static void reset() { START.clear(); }
+    public static void reset() { START.clear(); }
 
     private ClientChip() {}
 }
