@@ -19,6 +19,9 @@ public final class ClientBridge {
             ClientClimb.remoteMark(p.entityId(), p.mode(), p.wallYaw());
         });
     }
+    public static void chipAnim(ChipAnimSyncPayload p, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> com.divinedoll.psychosis.client.ClientChip.start(p.entityId()));
+    }
     public static void ropeSync(RopeSyncPayload p, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientRope.remote(p));
     }

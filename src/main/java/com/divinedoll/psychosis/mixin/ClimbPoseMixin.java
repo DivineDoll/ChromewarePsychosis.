@@ -1,6 +1,7 @@
 package com.divinedoll.psychosis.mixin;
 
 import com.divinedoll.psychosis.ClimbState;
+import com.divinedoll.psychosis.client.ClientChip;
 import com.divinedoll.psychosis.client.ClientRope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,13 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
         if (!(entity instanceof Player) || !((Object) this.model instanceof PlayerModel<?> m)) return;
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = entity == mc.player && mc.screen == null && mc.options.getCameraType().isFirstPerson();
+
+        float chip = ClientChip.progress(entity.getId());
+        if (chip >= 0f && !firstPerson) {
+            psy$chipPose(m, chip);
+            psy$copy(m);
+            return;
+        }
 
         ClientRope.Hook rope = ClientRope.get(entity.getId());
         if (rope != null && !firstPerson) {
@@ -109,12 +117,42 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
         float k = Mth.clamp(hook.age() / ClientRope.FLIGHT, 0f, 1f);
         float x = k < 0.5f ? psy$lerp(0f, 0.8f, k / 0.5f) : psy$lerp(0.8f, aim, (k - 0.5f) / 0.5f);
         boolean rightArm = ClientRope.arm(e) == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        // la mano del Monowire apunta al punto; la otra se echa atras para equilibrarse
         psy$rot(rightArm ? m.rightArm : m.leftArm, x, 0f, rightArm ? 0.1f : -0.1f);
+        float brace = Mth.clamp(hook.age() / 4f, 0f, 1f);
+        psy$rot(rightArm ? m.leftArm : m.rightArm, 0.6f * brace, 0f, (rightArm ? -0.7f : 0.7f) * brace);
+        m.head.xRot += -0.15f * brace;
         if (k >= 1f) {
             // pegado a la pared o colgando: las piernas se recogen un poco
             psy$rot(m.rightLeg, -0.3f, 0f, 0.08f);
             psy$rot(m.leftLeg, -0.15f, 0f, -0.08f);
         }
+    }
+
+    /** Insertar el chip: la mano baja a agarrarlo, sube a la sien (socket), lo mete, lo sostiene y suelta. */
+    private static void psy$chipPose(PlayerModel<?> m, float k) {
+        float x, y, z;
+        if (k < 0.2f) {                       // agarrar
+            float t = k / 0.2f;
+            x = psy$lerp(0f, -0.5f, t); y = 0f; z = psy$lerp(0f, 0.25f, t);
+        } else if (k < 0.45f) {               // llevarlo al socket
+            float t = (k - 0.2f) / 0.25f;
+            x = psy$lerp(-0.5f, -2.5f, t); y = psy$lerp(0f, -0.6f, t); z = psy$lerp(0.25f, 0.5f, t);
+        } else if (k < 0.55f) {               // meterlo
+            float t = (k - 0.45f) / 0.1f;
+            x = -2.5f - 0.15f * t; y = -0.6f; z = 0.5f - 0.1f * t;
+        } else if (k < 0.8f) {                // sostener
+            x = -2.65f; y = -0.6f; z = 0.4f;
+        } else {                              // soltar
+            float t = (k - 0.8f) / 0.2f;
+            x = psy$lerp(-2.65f, 0f, t); y = psy$lerp(-0.6f, 0f, t); z = psy$lerp(0.4f, 0f, t);
+        }
+        psy$rot(m.rightArm, x, y, z);
+        float tilt = k > 0.2f && k < 0.85f ? 0.2f : 0f;
+        m.head.zRot = tilt;
+        m.hat.zRot = tilt;
+        float steady = k > 0.1f && k < 0.9f ? 0.35f : 0f;   // la otra mano acompana
+        psy$rot(m.leftArm, -steady, 0f, -0.15f * steady / 0.35f);
     }
 
     private static void psy$copy(PlayerModel<?> m) {

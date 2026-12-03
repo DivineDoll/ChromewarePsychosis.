@@ -27,7 +27,7 @@ public final class ClientInit {
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> ClientPsy.cameraAngles(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> ClientPsy.fov(e));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> ClientPsy.renderGhost(e));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientPsy.reset(); ClientClimb.reset(); ClientRope.reset(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientPsy.reset(); ClientClimb.reset(); ClientRope.reset(); ClientChip.reset(); });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> ClientClimb.tick(e));
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> ClientClimb.turnBody(e));
     }

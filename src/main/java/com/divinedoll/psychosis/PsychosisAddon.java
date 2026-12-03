@@ -70,6 +70,7 @@ public class PsychosisAddon {
         reg.playToClient(PsychoPayload.TYPE, PsychoPayload.CODEC, ClientBridge::psycho);
         reg.playToServer(ClimbPayload.TYPE, ClimbPayload.CODEC, Climb::receive);
         reg.playToClient(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC, ClientBridge::climbSync);
+        reg.playToClient(ChipAnimSyncPayload.TYPE, ChipAnimSyncPayload.CODEC, ClientBridge::chipAnim);
         reg.playToServer(RopePayload.TYPE, RopePayload.CODEC, Rope::receive);
         reg.playToClient(RopeSyncPayload.TYPE, RopeSyncPayload.CODEC, ClientBridge::ropeSync);
     }
