@@ -1,5 +1,7 @@
 # Chromeware Psychosis (addon de Create: Chromeware 1.3.x)
 
+Addon de Create: Chromeware que lleva el cromo al límite: cibersicosis irreversible, Sandevistan con tu propio GIF y sobrecarga, Mantis Blades que trepan paredes, cuerdas de Monowire con la tecla G y el Chip de Capri, un implante que se usa con clic derecho y hace flotar a Capri detrás de ti entre rayos.
+
 NeoForge 1.21.1 · requiere Create 6.0+ y Chromeware 1.3.x.
 Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 
@@ -21,7 +23,7 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 3. `gradle build` (o abre la carpeta en IntelliJ). El jar queda en `build/libs/`.
 
 ## Aviso
-- No pude compilar ni probar en el juego (sin toolchain de Minecraft). Revisé la API de Chromeware leyendo su bytecode, pero puede haber errores de compilación que corregir.
+- Compila con GitHub Actions, pero no está probado a fondo en el juego.
 - Usa 3 mixins sobre clases internas de Chromeware (`Cyberpsycho`, `Cyberpsycho$Disguise` y `Humanity`): pueden romperse con otra versión. El rango de versión está limitado a 1.3.x.
 - El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
 - Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
