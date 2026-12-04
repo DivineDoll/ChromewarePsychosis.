@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.78'
 }
-version = '1.6.0'
+version = '1.7.0'
 group = 'com.divinedoll.psychosis'
 base { archivesName = 'chromeware-psychosis' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -25,6 +25,7 @@ dependencies {
     // Pon aquí los jars (carpeta libs/): chromeware-1_3_0.jar y create-1_21_1-6_0_10.jar
     compileOnly   files('libs/chromeware-1_3_0.jar')
     compileOnly   files('libs/create-1_21_1-6_0_10.jar')
+    compileOnly   files('libs/PlayerAnimationLibNeo.jar')
     runtimeOnly  files('libs/chromeware-1_3_0.jar')
     runtimeOnly  files('libs/create-1_21_1-6_0_10.jar')
     compileOnly   'org.spongepowered:mixin:0.8.5'

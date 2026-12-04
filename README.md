@@ -26,5 +26,5 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 - El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
 - Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
 - Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan: siguen funcionando igual.
-11. **Chip de Capri** (`chromeware_psychosis:capri_chip`): chip USB rojo con circuito verde. Se instala con la silla de cirugia en el sistema nervioso (sin efectos aun; habilidades despues). Al instalarlo se ve la animacion de agarrarlo e insertarlo en el socket.
+11. **Chip de Capri** (`chromeware_psychosis:capri_chip`): se usa con clic derecho (sin clinica). Animacion en primera persona: lo agarras y te lo insertas en el socket (2 s). Despues Capri aparece flotando detras de ti, rodeada de rayos rojos, verdes y morados. Aun sin habilidades.
 12. **Kit de clinica** (`chromeware_psychosis:clinic_kit`): coloca de un clic una clinica armada (silla, brazo de Create y mecanismos). Receta sin forma: silla de cirugia + brazo mecanico + depot + mecanismo de precision + engranaje. Esta en la pestaña propia del addon y en Herramientas y utilidades.

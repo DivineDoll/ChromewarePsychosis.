@@ -35,6 +35,10 @@ public class PsychosisAddon {
     public static final Supplier<AttachmentType<Boolean>> RECOVERING = ATTACHMENTS.register("recovering",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
+    /** El chip de Capri esta instalado en este jugador. */
+    public static final Supplier<AttachmentType<Boolean>> CHIP_INSTALLED = ATTACHMENTS.register("chip_installed",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     /** Pestana propia con el chip y el kit de clinica. */
     public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
@@ -71,6 +75,7 @@ public class PsychosisAddon {
         reg.playToServer(ClimbPayload.TYPE, ClimbPayload.CODEC, Climb::receive);
         reg.playToClient(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC, ClientBridge::climbSync);
         reg.playToClient(ChipAnimSyncPayload.TYPE, ChipAnimSyncPayload.CODEC, ClientBridge::chipAnim);
+        reg.playToClient(ChipStateSyncPayload.TYPE, ChipStateSyncPayload.CODEC, ClientBridge::chipState);
         reg.playToServer(RopePayload.TYPE, RopePayload.CODEC, Rope::receive);
         reg.playToClient(RopeSyncPayload.TYPE, RopeSyncPayload.CODEC, ClientBridge::ropeSync);
     }

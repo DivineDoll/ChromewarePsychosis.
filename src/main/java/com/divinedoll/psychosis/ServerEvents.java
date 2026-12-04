@@ -34,6 +34,26 @@ public final class ServerEvents {
     }
 
     @SubscribeEvent
+    public static void chipLogin(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Chip.sync(sp, false);
+    }
+
+    @SubscribeEvent
+    public static void chipRespawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Chip.sync(sp, false);
+    }
+
+    @SubscribeEvent
+    public static void chipDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Chip.sync(sp, false);
+    }
+
+    @SubscribeEvent
+    public static void chipTracking(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking e) {
+        if (e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof ServerPlayer target) Chip.syncTo(viewer, target);
+    }
+
+    @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         Calm.forget(e.getEntity().getUUID());
         Overload.forget(e.getEntity().getUUID());

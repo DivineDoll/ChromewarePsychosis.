@@ -20,7 +20,10 @@ public final class ClientBridge {
         });
     }
     public static void chipAnim(ChipAnimSyncPayload p, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> com.divinedoll.psychosis.client.ClientChip.start(p.entityId()));
+        ctx.enqueueWork(() -> com.divinedoll.psychosis.client.ClientChip.anim(p.entityId(), p.start()));
+    }
+    public static void chipState(ChipStateSyncPayload p, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> com.divinedoll.psychosis.client.ClientChip.state(p.entityId(), p.installed(), p.fresh()));
     }
     public static void ropeSync(RopeSyncPayload p, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientRope.remote(p));

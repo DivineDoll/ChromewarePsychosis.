@@ -52,6 +52,9 @@ jobs:
             "https://mediafilez.forgecdn.net/files/7963/363/create-1.21.1-6.0.10.jar" \
             "https://edge.forgecdn.net/files/7963/363/create-1.21.1-6.0.10.jar" \
             "https://www.cursemaven.com/curse/maven/create-328085/7963363/create-328085-7963363.jar"
+          # la libreria de animaciones viene dentro del jar de Chromeware (jarjar)
+          unzip -p libs/chromeware-1_3_0.jar 'META-INF/jarjar/PlayerAnimationLibNeo*.jar' > libs/PlayerAnimationLibNeo.jar
+          unzip -tq libs/PlayerAnimationLibNeo.jar
           ls -la libs
       - name: Compilar
         run: gradle build --no-daemon

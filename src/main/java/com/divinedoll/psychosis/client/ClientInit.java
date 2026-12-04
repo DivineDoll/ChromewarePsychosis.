@@ -22,12 +22,14 @@ public final class ClientInit {
             while (ClientRope.KEY.consumeClick()) ClientRope.toggle();
             ClientRope.clientTick();
         });
-        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> { ClientRope.render(e); ScratchMarks.render(e); });
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> { ClientRope.render(e); ScratchMarks.render(e); CapriFloat.render(e); });
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PsyAnimation::register));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> PsyAnimation.tick());
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> ClientRope.tick(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> ClientPsy.cameraAngles(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> ClientPsy.fov(e));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> ClientPsy.renderGhost(e));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientPsy.reset(); ClientClimb.reset(); ClientRope.reset(); ClientChip.reset(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientPsy.reset(); ClientClimb.reset(); ClientRope.reset(); ClientChip.reset(); CapriFloat.reset(); });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> ClientClimb.tick(e));
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> ClientClimb.turnBody(e));
     }

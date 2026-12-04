@@ -3,7 +3,7 @@
   "package": "com.divinedoll.psychosis.mixin",
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
-  "mixins": ["DisguiseMixin", "CyberpsychoMixin", "HumanityMixin", "InstallingMixin", "ImplantMixin"],
+  "mixins": ["DisguiseMixin", "CyberpsychoMixin", "HumanityMixin"],
   "client": ["ClimbPoseMixin"],
   "injectors": { "defaultRequire": 1 }
 }

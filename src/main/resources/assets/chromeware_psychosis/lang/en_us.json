@@ -14,5 +14,6 @@
   "item.chromeware_psychosis.clinic_kit": "Clinic Kit",
   "message.chromeware_psychosis.no_space": "Not enough free space (%s x %s x %s)",
   "message.chromeware_psychosis.missing": "The clinic structure is missing",
-  "itemGroup.chromeware_psychosis": "Chromeware Psychosis"
+  "itemGroup.chromeware_psychosis": "Chromeware Psychosis",
+  "message.chromeware_psychosis.chip_already": "You already have the Capri chip installed."
 }

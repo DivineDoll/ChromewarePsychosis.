@@ -8,9 +8,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class PsyItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(PsychosisAddon.MODID);
 
-    /** Chip de Capri: del mismo tipo que el Sandevistan (se instala en su misma ranura). Sin habilidades por ahora. */
+    /** Chip de Capri: se usa con clic derecho (sin clinica). Hace aparecer a Capri flotando detras de ti. */
     public static final DeferredItem<Item> CHIP = ITEMS.register("capri_chip",
-            () -> new Item(new Item.Properties().stacksTo(1)));
+            () -> new ChipItem(new Item.Properties().stacksTo(1)));
 
     /** Kit de clinica: coloca de un clic una clinica de cirugia armada y conectada. */
     public static final DeferredItem<ClinicKitItem> CLINIC_KIT = ITEMS.register("clinic_kit",

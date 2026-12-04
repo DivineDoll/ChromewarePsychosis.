@@ -1,7 +1,6 @@
 package com.divinedoll.psychosis.mixin;
 
 import com.divinedoll.psychosis.ClimbState;
-import com.divinedoll.psychosis.client.ClientChip;
 import com.divinedoll.psychosis.client.ClientRope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -33,20 +32,6 @@ public abstract class ClimbPoseMixin<T extends LivingEntity, M extends EntityMod
         if (!(entity instanceof Player) || !((Object) this.model instanceof PlayerModel<?> m)) return;
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = entity == mc.player && mc.screen == null && mc.options.getCameraType().isFirstPerson();
-
-        float chip = ClientChip.progress(entity.getId());
-        if (chip >= 0f && !firstPerson) {
-            psy$chipPose(m, chip);
-            psy$copy(m);
-            return;
-        }
-
-        ClientRope.Hook rope = ClientRope.get(entity.getId());
-        if (rope != null && !firstPerson) {
-            psy$ropePose(m, entity, rope);
-            psy$copy(m);
-            return;
-        }
 
         ClimbState.Hang hang = ClimbState.get(entity.getId());
         if (hang == null) return;
