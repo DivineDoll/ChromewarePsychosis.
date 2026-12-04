@@ -1,32 +1,53 @@
-# Chromeware Psychosis (addon de Create: Chromeware 1.3.x)
+<p align="center">
+  <img src=".github/logo.png" alt="Chromeware Psychosis" width="220">
+</p>
 
-Addon de Create: Chromeware que lleva el cromo al límite: cibersicosis irreversible, Sandevistan con tu propio GIF y sobrecarga, Mantis Blades que trepan paredes, cuerdas de Monowire con la tecla G y el Chip de Capri, un implante que se usa con clic derecho y hace flotar a Capri detrás de ti entre rayos.
+<h1 align="center">Chromeware Psychosis</h1>
 
-NeoForge 1.21.1 · requiere Create 6.0+ y Chromeware 1.3.x.
+<p align="center"><b>Addon de Create: Chromeware.</b><br>
+Cuanto más cromo llevas, más cerca estás de perderte.</p>
+
+<p align="center">NeoForge 1.21.1 · Create 6.0+ · Chromeware 1.3.x</p>
+
+---
+
+## De qué va
+Chromeware Psychosis le da consecuencias y mucho más estilo al cromo. Si te pasas de implantes, la **cibersicosis** te consume y no hay vuelta atrás fácil. Si lo llevas bien, tus implantes se vuelven armas, cuerdas y animaciones propias, y con el **Chip de Capri** te sigue una presencia flotante entre rayos.
+
 Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 
-## Qué hace
-1. **Disfraces**: con cibersicosis, mascotas y animales se ven como zombie/husk/esqueleto/araña/creeper/drowned; aldeanos y comerciantes como pillagers (con ballesta).
-2. **Irreversible**: si Chromeware la quita (inmunosupresor militar, morir), se vuelve a poner.
-3. **Única cura**: quitarte casi todo el chrome. Solo se permiten los implantes de la lista `averageImplants` (por defecto: Kiroshi básico, biomonitor y prótesis). Con eso tu humanidad sube poco a poco (`recoveryPerMinute`) hasta `releaseAtHumanity`. Si metes más chrome, la recuperación se pausa.
-4. **Calma**: una mascota propia a menos de `petCalmRange` bloques te calma mientras esté cerca. Un inmunosupresor también te calma un rato (estándar 60 s, militar 180 s). Ninguna de las dos cosas cura.
-5. **Ojos por toda la pantalla**: en cibersicosis total (sin calmar) ves los ojos de tu skin por todos lados (`psychoEyes`).
-6. **Matar a tu mascota**: ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes de la pantalla.
-7. **Sandevistan**: al activarlo se reproduce tu GIF; usarlo 3–8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera) y luego un tiempo de espera sin poder usarlo (`overloadCooldownSeconds`, 90 s por defecto). El GIF se decodifica en segundo plano y pesa ~0.5 MB.
-8. **Escalada con Mantis Blades**: con las dos Mantis instaladas, basta acercarte a una pared alta avanzando (`autoClimb`): las cuchillas salen solas, se echan hacia atrás y se clavan. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, mirar hacia un lado te cuelga de una sola cuchilla (Salto te lanza hacia donde miras), Salto te impulsa, y Agacharse (o atacar + usar) te suelta; las cuchillas se guardan solas poco después. Cada clavada deja un rayón en el bloque (`scratchMarks`, solo visual en tu pantalla, dura 5 min).
-9. **Cable del Monowire** (tecla `G`, configurable): con el Monowire instalado y desplegado, lanza su cable (dibujado con el renderizador del propio Chromeware) a donde miras; al engancharse te jala hacia el punto. Tecla otra vez, Agacharse o Saltar los suelta (`[ropes] enabled`).
-10. **Inyección de inmunosupresor**: animación propia de dos brazos (agarra la jeringa y se la clava en el otro brazo). Reemplaza `chromeware:player_animations/syringe.json` (solo `syringe_self`).
+## Cibersicosis
+- **Disfraces:** con cibersicosis, mascotas y animales se ven como zombie, husk, esqueleto, araña, creeper o drowned; aldeanos y comerciantes, como pillagers.
+- **Irreversible:** si Chromeware la quita (inmunosupresor militar, morir), vuelve.
+- **Única cura:** quitarte casi todo el chrome. Solo valen los implantes de `averageImplants` (por defecto Kiroshi básico, biomonitor y prótesis). Tu humanidad sube poco a poco (`recoveryPerMinute`) hasta `releaseAtHumanity`; si metes más chrome, la recuperación se pausa.
+- **Calma:** una mascota tuya a menos de `petCalmRange` bloques te calma mientras esté cerca. Un inmunosupresor también (estándar 60 s, militar 180 s). Ninguna de las dos cura.
+- **Ojos por toda la pantalla** en cibersicosis total (`psychoEyes`).
+- **Matar a tu mascota:** ilusión de la mascota, cámara distorsionada y los ojos de tu skin por los bordes.
+
+## Implantes con vida propia
+- **Sandevistan:** al activarlo se reproduce tu GIF. Usarlo de 3 a 8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera) y luego un tiempo de espera (`overloadCooldownSeconds`, 90 s). El GIF se decodifica en segundo plano y pesa ~0.5 MB.
+- **Mantis Blades:** con las dos instaladas, acercarte a una pared alta avanzando (`autoClimb`) saca las cuchillas, que se echan hacia atrás y se clavan. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, y mirar a un lado te cuelga de una sola cuchilla. Salto te impulsa; Agacharse (o atacar + usar) te suelta. Cada clavada deja un rayón en el bloque (`scratchMarks`, solo visual, 5 min).
+- **Monowire (tecla `G`):** con el Monowire desplegado lanzas su cable (dibujado con el renderizador de Chromeware) hacia donde miras; al engancharse te jala al punto. Los dos brazos cambian de postura, también en primera persona. Otra vez `G`, Agacharse o Saltar lo suelta (`[ropes] enabled`).
+- **Inyección de inmunosupresor:** animación de dos brazos: agarras la jeringa y te la clavas en el otro brazo.
+
+## Chip de Capri
+`chromeware_psychosis:capri_chip` — se usa con **clic derecho**, sin clínica.
+1. Lo agarras y te lo insertas en el socket de la sien (2 s, en primera persona).
+2. Capri aparece **flotando detrás de ti**, siguiéndote, rodeada de **rayos** rojos, verdes y morados.
+
+Aún sin habilidades (vendrán después).
+
+## Kit de clínica
+`chromeware_psychosis:clinic_kit` — coloca de un clic una clínica armada (silla, brazo de Create y mecanismos). Receta sin forma: silla de cirugía + brazo mecánico + depot + mecanismo de precisión + engranaje. Está en la pestaña propia del addon y en Herramientas y utilidades.
 
 ## Compilar
-1. Copia a `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar`.
+1. Copia en `libs/`: `chromeware-1_3_0.jar` y `create-1_21_1-6_0_10.jar` (y `PlayerAnimationLibNeo.jar`, que viene dentro del jar de Chromeware en `META-INF/jarjar`). GitHub Actions lo hace solo.
 2. Tu GIF va en `src/main/resources/assets/chromeware_psychosis/textures/gui/sandevistan.gif`.
-3. `gradle build` (o abre la carpeta en IntelliJ). El jar queda en `build/libs/`.
+3. `gradle build`. El jar queda en `build/libs/`.
 
-## Aviso
+## Avisos
 - Compila con GitHub Actions, pero no está probado a fondo en el juego.
-- Usa 3 mixins sobre clases internas de Chromeware (`Cyberpsycho`, `Cyberpsycho$Disguise` y `Humanity`): pueden romperse con otra versión. El rango de versión está limitado a 1.3.x.
+- Usa mixins sobre clases internas de Chromeware (`Cyberpsycho`, `Cyberpsycho$Disguise` y `Humanity`): pueden romperse con otra versión, por eso el rango está limitado a 1.3.x.
 - El GIF se estira a pantalla completa y se reduce a 640 px de ancho.
 - Ajusta `averageImplants` con los ids reales de tus implantes (`chromeware:<id>`).
-- Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan: siguen funcionando igual.
-11. **Chip de Capri** (`chromeware_psychosis:capri_chip`): se usa con clic derecho (sin clinica). Animacion en primera persona: lo agarras y te lo insertas en el socket (2 s). Despues Capri aparece flotando detras de ti, rodeada de rayos rojos, verdes y morados. Aun sin habilidades.
-12. **Kit de clinica** (`chromeware_psychosis:clinic_kit`): coloca de un clic una clinica armada (silla, brazo de Create y mecanismos). Receta sin forma: silla de cirugia + brazo mecanico + depot + mecanismo de precision + engranaje. Esta en la pestaña propia del addon y en Herramientas y utilidades.
+- Las ilusiones de Chromeware (Wither, Warden, mascotas muertas, otro jugador) no se tocan.

@@ -7,11 +7,12 @@ modId = "chromeware_psychosis"
 version = "${version}"
 displayName = "Chromeware Psychosis"
 authors = "DivineDoll"
+logoFile = "logo.png"
 description = '''
-Addon de Create: Chromeware que lleva el cromo al limite.
-Cibersicosis irreversible, ilusiones al matar a tu mascota, Sandevistan con tu propio GIF y sobrecarga,
-Mantis Blades que trepan paredes, cuerdas de Monowire con la tecla G y el Chip de Capri:
-un implante que se usa con clic derecho y hace flotar a Capri detras de ti entre rayos.
+Cuanto mas cromo llevas, mas cerca estas de perderte.
+Addon de Create: Chromeware con cibersicosis irreversible, Sandevistan con tu propio GIF y sobrecarga,
+Mantis Blades que trepan paredes, cables de Monowire con la tecla G y el Chip de Capri,
+que se usa con clic derecho y hace flotar a Capri detras de ti entre rayos.
 '''
 
 [[mixins]]
