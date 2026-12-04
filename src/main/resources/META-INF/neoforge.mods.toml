@@ -8,8 +8,10 @@ version = "${version}"
 displayName = "Chromeware Psychosis"
 authors = "DivineDoll"
 description = '''
-Addon de Create: Chromeware. Cibersicosis irreversible (solo se cura quitando el chrome),
-ilusiones al matar a tu mascota, mascotas que te calman y Sandevistan con GIF y sobrecarga.
+Addon de Create: Chromeware que lleva el cromo al limite.
+Cibersicosis irreversible, ilusiones al matar a tu mascota, Sandevistan con tu propio GIF y sobrecarga,
+Mantis Blades que trepan paredes, cuerdas de Monowire con la tecla G y el Chip de Capri:
+un implante que se usa con clic derecho y hace flotar a Capri detras de ti entre rayos.
 '''
 
 [[mixins]]
