@@ -10,18 +10,15 @@ import com.zigythebird.playeranimcore.enums.PlayState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.HumanoidArm;
 
-/** Animaciones de brazos del addon (chip y cuerda con la G), visibles tambien en primera persona. */
+/** Animacion de brazos del chip, visible tambien en primera persona. */
 public final class PsyAnimation extends PlayerAnimationController {
     private static final ResourceLocation ID = rl("psy");
     private static final ResourceLocation CHIP = rl("chip_insert");
-    private static final ResourceLocation ROPE_R = rl("rope_right");
-    private static final ResourceLocation ROPE_L = rl("rope_left");
     private static final FirstPersonConfiguration CONFIG = new FirstPersonConfiguration()
             .setShowRightArm(true).setShowLeftArm(true).setShowRightItem(true).setShowLeftItem(true);
 
-    /** 0 = nada, 1 = chip, 2 = cuerda derecha, 3 = cuerda izquierda */
+    /** 0 = nada, 1 = chip */
     private int mode;
     private long chipUntil;
 
@@ -54,23 +51,14 @@ public final class PsyAnimation extends PlayerAnimationController {
         if (c != null && c.mode == 1) { c.mode = 0; c.stop(); }
     }
 
-    /** Cada tick: la pose de la cuerda dura mientras haya un Monowire enganchado. */
+    /** Cada tick: la animacion del chip termina sola. */
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = System.currentTimeMillis();
         for (AbstractClientPlayer p : mc.level.players()) {
             PsyAnimation c = controller(p);
-            if (c == null) continue;
-            if (c.mode == 1) { if (now > c.chipUntil) c.mode = 0; continue; }
-            boolean hooked = ClientRope.get(p.getId()) != null;
-            if (hooked) {
-                int want = ClientRope.arm(p) == HumanoidArm.RIGHT ? 2 : 3;
-                if (c.mode != want) { c.mode = want; c.triggerAnimation(want == 2 ? ROPE_R : ROPE_L); }
-            } else if (c.mode >= 2) {
-                c.mode = 0;
-                c.stop();
-            }
+            if (c != null && c.mode == 1 && now > c.chipUntil) c.mode = 0;
         }
     }
 }

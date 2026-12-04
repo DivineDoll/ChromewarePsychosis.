@@ -19,7 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** Capri flotando detras del jugador que tiene el chip, rodeada de rayos rojos, verdes y morados. */
+/** Capri flotando detras del jugador que tiene el chip, . */
 final class CapriFloat {
     private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "textures/entity/capri.png");
     private static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "capri.mesh");
@@ -73,7 +73,7 @@ final class CapriFloat {
             PoseStack ps = e.getPoseStack();
             ps.pushPose();
             ps.translate(cur.x - cam.x, cur.y - cam.y, cur.z - cam.z);
-            ps.mulPose(Axis.YP.rotationDegrees(180f - yaw + Mth.sin(time * 0.05f) * 6f));
+            ps.mulPose(Axis.YP.rotationDegrees(-yaw + Mth.sin(time * 0.05f) * 6f));
             float s = SCALE * (0.4f + 0.6f * app);
             ps.scale(s, s, s);
             drawModel(ps, buffers, app);
@@ -82,7 +82,7 @@ final class CapriFloat {
             drawBolts(e.getPoseStack(), buffers, cur.add(0, 0.8 * SCALE, 0).subtract(cam), p.getId(), time, app);
         }
         buffers.endBatch(RenderType.entityTranslucentEmissive(TEX));
-        buffers.endBatch(RenderType.lightning());
+        buffers.endBatch(RenderType.debugQuads());
     }
 
     private static void drawModel(PoseStack ps, MultiBufferSource buffers, float alpha) {
@@ -116,36 +116,47 @@ final class CapriFloat {
         }
     }
 
-    /** Rayos dentados que cambian cada 2 ticks (rojo, verde y un halo morado). `center` ya es relativo a la camara. */
+    /** Astillas afiladas rojas, negras y verdes con borde morado, mas destellos; cambian cada 3 ticks. `center` ya es relativo a la camara. */
     private static void drawBolts(PoseStack ps, MultiBufferSource buffers, Vec3 center, int id, float time, float app) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
         PoseStack.Pose pose = ps.last();
-        RandomSource rng = RandomSource.create(((long) (time / 2f)) * 7919L + id * 31L);
-        int bolts = 9;
-        for (int b = 0; b < bolts; b++) {
-            boolean green = b % 3 == 0;
-            float r = green ? 0.2f : 1f, g = green ? 1f : 0.12f, bl = green ? 0.35f : 0.32f;
-            Vec3 p = center.add((rng.nextDouble() - 0.5) * 0.9, (rng.nextDouble() - 0.5) * 1.3, (rng.nextDouble() - 0.5) * 0.7);
-            Vec3 dir = new Vec3(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5, rng.nextDouble() - 0.5).normalize();
-            int segs = 5 + rng.nextInt(5);
-            for (int i = 0; i < segs; i++) {
-                Vec3 q = p.add(dir.scale(0.12 + rng.nextDouble() * 0.2))
-                        .add((rng.nextDouble() - 0.5) * 0.22, (rng.nextDouble() - 0.5) * 0.22, (rng.nextDouble() - 0.5) * 0.22);
-                float fade = (1f - i / (float) segs) * app;
-                ribbon(vc, pose, p, q, 0.07f, 0.6f, 0.2f, 1f, 0.35f * fade);   // halo morado
-                ribbon(vc, pose, p, q, 0.025f, r, g, bl, 0.95f * fade);          // nucleo
-                p = q;
-                if (rng.nextInt(4) == 0) dir = new Vec3(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5, rng.nextDouble() - 0.5).normalize();
-            }
+        RandomSource rng = RandomSource.create(((long) (time / 3f)) * 7919L + id * 31L);
+        float al = Mth.clamp(app, 0f, 1f);
+        for (int s = 0; s < 16; s++) {
+            int c = rng.nextInt(12);
+            float r, g, b;
+            if (c < 5) { r = 0.96f; g = 0.08f; b = 0.32f; }          // rojo
+            else if (c < 8) { r = 0.1f; g = 1f; b = 0.3f; }          // verde
+            else { r = 0.03f; g = 0.0f; b = 0.06f; }                 // negro
+            Vec3 base = center.add((rng.nextDouble() - 0.5) * 0.8, (rng.nextDouble() - 0.5) * 1.6, (rng.nextDouble() - 0.5) * 0.5);
+            Vec3 out = base.subtract(center);
+            Vec3 dir = new Vec3(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5, rng.nextDouble() - 0.5).add(out.scale(1.2)).normalize();
+            double len = 0.35 + rng.nextDouble() * 0.75;
+            double w = 0.035 + rng.nextDouble() * 0.06;
+            Vec3 side = dir.cross(base).normalize().scale(w);
+            Vec3 kink = side.scale((rng.nextDouble() - 0.5) * 3.0);
+            Vec3 mid = base.add(dir.scale(len * 0.5)).add(kink);
+            Vec3 tip = base.add(dir.scale(len)).add(kink.scale(-0.8));
+            shard(vc, pose, base, side.scale(1.7), mid, tip, 0.55f, 0.25f, 1f, 0.9f * al);   // borde morado
+            shard(vc, pose, base, side, mid, tip, r, g, b, 0.97f * al);                        // astilla
+        }
+        for (int i = 0; i < 24; i++) {                                                         // destellos
+            Vec3 p = center.add((rng.nextDouble() - 0.5) * 1.6, (rng.nextDouble() - 0.5) * 2.0, (rng.nextDouble() - 0.5) * 1.0);
+            float sz = 0.008f + rng.nextFloat() * 0.014f;
+            Vec3 sd = p.cross(new Vec3(0, 1, 0)).normalize().scale(sz);
+            Vec3 up = new Vec3(0, sz, 0);
+            quad(vc, pose, p.add(sd).add(up), p.subtract(sd).add(up), p.subtract(sd).subtract(up), p.add(sd).subtract(up), 1f, 0.8f, 0.9f, 0.9f * al);
         }
     }
 
-    /** Cinta que mira a la camara (posiciones relativas a la camara), en ambos sentidos para no depender del culling. */
-    private static void ribbon(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, float w, float r, float g, float bl, float al) {
-        Vec3 dir = b.subtract(a);
-        Vec3 side = dir.cross(a.add(b).scale(0.5)).normalize().scale(w);
-        quad(vc, pose, a.add(side), a.subtract(side), b.subtract(side), b.add(side), r, g, bl, al);
-        quad(vc, pose, a.add(side), b.add(side), b.subtract(side), a.subtract(side), r, g, bl, al);
+    /** Astilla: base ancha, un quiebre a mitad y punta afilada. */
+    private static void shard(VertexConsumer vc, PoseStack.Pose pose, Vec3 base, Vec3 side, Vec3 mid, Vec3 tip, float r, float g, float b, float a) {
+        Vec3 bl = base.add(side), br = base.subtract(side);
+        Vec3 ml = mid.add(side.scale(0.5)), mr = mid.subtract(side.scale(0.5));
+        quad(vc, pose, bl, br, mr, ml, r, g, b, a);
+        quad(vc, pose, ml, mr, tip, tip, r, g, b, a);
+        quad(vc, pose, ml, mr, br, bl, r, g, b, a);
+        quad(vc, pose, tip, tip, mr, ml, r, g, b, a);
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 p1, Vec3 p2, Vec3 p3, Vec3 p4, float r, float g, float b, float a) {

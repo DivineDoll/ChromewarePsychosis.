@@ -26,6 +26,8 @@ public final class ClientInit {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PsyAnimation::register));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> PsyAnimation.tick());
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Pre e) -> ClientRope.tick(e));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true,
+                net.neoforged.neoforge.client.event.RenderHandEvent.class, SyringeHand::render);
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> ClientPsy.cameraAngles(e));
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> ClientPsy.fov(e));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> ClientPsy.renderGhost(e));
