@@ -2,7 +2,7 @@ package com.divinedoll.psychosis.client;
 
 import com.chromeware.client.cyberware.FreeHands;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.logging.LogUtils;
 import java.lang.reflect.Method;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -31,6 +31,7 @@ final class SyringeHand {
             ticks.setAccessible(true);
         } catch (Throwable t) {
             failed = true;
+            LogUtils.getLogger().error("[chromeware_psychosis] no se pudo enganchar la animacion de la jeringa de Chromeware", t);
         }
     }
 
@@ -63,13 +64,14 @@ final class SyringeHand {
             if (!(mc.gameRenderer.itemInHandRenderer instanceof FreeHands.ArmView view)) return;
             PoseStack ps = e.getPoseStack();
             ps.pushPose();
-            ps.translate(sign * (-0.08f - 0.5f * f7 - 0.06f * f8), 0.08f + 0.52f * f7 - 0.05f * f8, -0.18f * f7);
-            ps.mulPose(Axis.ZP.rotationDegrees(sign * 70f * f7));
+            // la mano que sostiene se acerca al centro y sube un poco (sin rotar: girar desde el origen la mandaba muy arriba)
+            ps.translate(sign * -0.34f * f7, 0.30f * f7 - 0.04f * f8, 0f);
             view.chrome$renderImplantArm(new RenderHandEvent(h, ps, e.getMultiBufferSource(), e.getPackedLight(),
                     e.getPartialTick(), e.getInterpolatedPitch(), 0f, 0f, ItemStack.EMPTY), arm);
             ps.popPose();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
             failed = true;
+            LogUtils.getLogger().error("[chromeware_psychosis] la mano de la jeringa en 1a persona se desactivo", t);
         }
     }
 
