@@ -4,10 +4,7 @@ import com.divinedoll.psychosis.PsychosisAddon;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import java.io.DataInputStream;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -15,6 +12,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -22,57 +20,87 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
- * Capri flotando detras del jugador que tiene el chip: modelo articulado con animaciones
- * (reposo flotando, caminar, correr, en el aire), halo morado y astillas rojas, negras y verdes.
+ * Capri flotando junto al jugador que tiene el chip, hecha con imagenes PNG planas que siempre
+ * miran a la camara (como en el anime), con brillo morado y astillas que suben y se desvanecen.
+ *
+ * Capri DECIDE donde ponerse (cada eleccion dura un rato y es al azar):
+ *  - Contigo en movimiento: camina/flota a tu lado o detras (imagen "walk", mirando hacia donde vas).
+ *  - Si te quedas quieto unos segundos: se pone al FRENTE tuyo, sentada en el aire, mirandote ("wait"),
+ *    o se sube a tu HOMBRO ("shoulder").
+ *  - Si saltas o caes: imagen "air".
+ *
+ * Arte de Capri: ilustraciones de fan art hechas a partir de referencias del anime.
+ * Ver los creditos en el README.
  */
 final class CapriFloat {
-    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "textures/entity/capri.png");
-    private static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "capri.mesh");
-    private static final float SCALE = 0.85f;
+    private static final int IDLE = 0, WALK = 1, AIR = 2, WAIT = 3, SHOULDER = 4;
+    private static final ResourceLocation[] TEX = {
+            tex("capri_idle"), tex("capri_walk"), tex("capri_air"), tex("capri_wait"), tex("capri_shoulder")};
+    /** Tamaño en pixeles de cada imagen (ancho, alto), para conservar su proporcion. */
+    private static final float[] PX_W = {318f, 310f, 319f, 350f, 411f};
+    private static final float[] PX_H = {651f, 651f, 600f, 433f, 353f};
+    /** Altura de Capri en bloques (la imagen de reposo). Cambialo para hacerla mas grande o chica. */
+    private static final float HEIGHT = 1.9f;
+    /** Ancho en bloques de Capri cuando esta en tu hombro. */
+    private static final float SHOULDER_WIDTH = 0.6f;
+    /** La imagen de caminar mira hacia la izquierda de la pantalla (ponlo en false si la cambias por otra que mire a la derecha). */
+    private static final boolean WALK_FACES_LEFT = true;
+    /** Ticks (20 = 1 segundo) que tienes que quedarte quieto para que ella decida ponerse al frente o en tu hombro. */
+    private static final float STILL_TICKS = 60f;
+    /** Tiempo minimo (ticks) que se queda en un sitio antes de volver a decidir. */
+    private static final int HOLD_MIN = 240, HOLD_RANGE = 400;
+    /** A cuantos bloques al frente se pone cuando te espera. */
+    private static final double FRONT_DIST = 2.6;
+    /** Cuanto tarda (en ticks) el cambio entre dos imagenes. */
+    private static final float FADE_TICKS = 6f;
+    /** Lugares donde camina contigo: {adelante, derecha} en bloques, relativos a ti. */
+    private static final double[][] SLOTS = {{-1.5, 0}, {-1.2, 0.95}, {-1.2, -0.95}, {0.2, 1.4}, {0.2, -1.4}};
 
-    // Partes (orden del modelo) y su articulacion en bloques (px/16), con padre (-1 = raiz)
-    private static final int TORSO = 0, ARM_L = 1, FORE_L = 2, HAND_L = 3, THIGH_L = 4, SHIN_L = 5, FOOT_L = 6,
-            ARM_R = 7, FORE_R = 8, HAND_R = 9, THIGH_R = 10, SHIN_R = 11, FOOT_R = 12, HEAD = 13;
-    private static final int N = 14;
-    private static final int[] PARENT = {-1, TORSO, ARM_L, FORE_L, TORSO, THIGH_L, SHIN_L, TORSO, ARM_R, FORE_R, TORSO, THIGH_R, SHIN_R, TORSO};
-    private static final float[][] JOINT = {
-            {0, 15.3f, 0}, {1.963f, 20.478f, 0.523f}, {6.073f, 20.478f, 0.523f}, {10.801f, 20.478f, 0.523f},
-            {0.962f, 15.282f, 0}, {1.048f, 11.024f, 0}, {1.048f, 4.023f, -0.07f},
-            {-1.963f, 20.478f, 0.523f}, {-5.996f, 20.478f, 0.523f}, {-11.08f, 20.478f, 0.523f},
-            {-1.231f, 15.282f, 0}, {-1.335f, 10.095f, 0}, {-1.335f, 3.424f, -0.067f}, {0, 21.402f, 0.869f}};
+    private enum Mode { FOLLOW, FRONT, SHOULDER }
 
-    /** Estado de animacion por jugador. */
+    private static ResourceLocation tex(String name) {
+        return ResourceLocation.fromNamespaceAndPath(PsychosisAddon.MODID, "textures/entity/" + name + ".png");
+    }
+
+    /** Bloques por pixel de cada imagen; las de espera y hombro se ajustan por su ancho. */
+    private static float scale(int pose) {
+        float k = HEIGHT / PX_H[IDLE];
+        if (pose == WAIT) return PX_W[IDLE] * k / PX_W[WAIT];
+        if (pose == SHOULDER) return SHOULDER_WIDTH / PX_W[SHOULDER];
+        return k;
+    }
+
+    /** Estado de animacion y de decisiones por jugador. */
     private static final class State {
         Vec3 pos;
-        float lastTime = -1f, phase, walk, run, air, speed;
+        Mode mode = Mode.FOLLOW;
+        RandomSource rng = RandomSource.create();
+        float lastTime = -1f, phase, walk, run, air, speed, idleT, fx, fz, modeT, holdFor, slotT, slotHold = 200f;
+        double lpx, lpz;
+        boolean hasLast, faceRight;
+        int slot, side = 1, cur = IDLE, prev = IDLE;
+        float fade = 1f;
     }
     private static final Map<Integer, State> STATES = new HashMap<>();
 
-    private static float[][] parts;   // por parte: x y z u v por vertice
-    private static boolean failed;
+    private static boolean free(Minecraft mc, double x, double y, double z) {
+        BlockPos a = BlockPos.containing(x, y, z), b = a.above();
+        return mc.level.getBlockState(a).getCollisionShape(mc.level, a).isEmpty()
+                && mc.level.getBlockState(b).getCollisionShape(mc.level, b).isEmpty();
+    }
 
-    private static void load() {
-        if (parts != null || failed) return;
-        try (var in = new DataInputStream(Minecraft.getInstance().getResourceManager().open(MESH))) {
-            int n = in.readInt();
-            List<List<Float>> lists = new ArrayList<>();
-            for (int i = 0; i < N; i++) lists.add(new ArrayList<>());
-            for (int i = 0; i < n; i++) {
-                float x = in.readFloat(), y = in.readFloat(), z = in.readFloat(), u = in.readFloat(), v = in.readFloat();
-                int p = Mth.clamp((int) in.readFloat(), 0, N - 1);
-                List<Float> l = lists.get(p);
-                l.add(x * 1f); l.add(y); l.add(z); l.add(u); l.add(v);
-            }
-            float[][] r = new float[N][];
-            for (int i = 0; i < N; i++) {
-                List<Float> l = lists.get(i);
-                r[i] = new float[l.size()];
-                for (int k = 0; k < r[i].length; k++) r[i][k] = l.get(k);
-            }
-            parts = r;
-        } catch (Exception ex) {
-            failed = true;
-        }
+    /** Punto libre por delante del jugador (mas cerca si hay paredes). */
+    private static Vec3 findFront(Minecraft mc, double px, double py, double pz, double fx, double fz) {
+        for (double d = FRONT_DIST; d > 1.0; d -= 0.6)
+            if (free(mc, px + fx * d, py + 0.6, pz + fz * d)) return new Vec3(px + fx * d, py, pz + fz * d);
+        return new Vec3(px + fx * 1.2, py, pz + fz * 1.2);
+    }
+
+    private static void setMode(State st, Mode m) {
+        st.mode = m;
+        st.modeT = 0f;
+        st.holdFor = HOLD_MIN + st.rng.nextInt(HOLD_RANGE);
+        st.side = st.rng.nextBoolean() ? 1 : -1;
     }
 
     static void render(RenderLevelStageEvent e) {
@@ -82,11 +110,12 @@ final class CapriFloat {
         boolean any = false;
         for (AbstractClientPlayer p : mc.level.players()) if (ClientChip.installed(p.getId())) { any = true; break; }
         if (!any) return;
-        load();
-        if (parts == null) return;
 
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = e.getCamera().getPosition();
+        float camYaw = e.getCamera().getYRot();
+        double cr = Math.toRadians(camYaw);
+        double camRx = -Math.cos(cr), camRz = -Math.sin(cr);          // derecha de la pantalla en el mundo
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         float time = mc.level.getGameTime() + pt;
 
@@ -99,14 +128,65 @@ final class CapriFloat {
             float yaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot);
             double px = Mth.lerp(pt, p.xo, p.getX()), py = Mth.lerp(pt, p.yo, p.getY()), pz = Mth.lerp(pt, p.zo, p.getZ());
             double rad = Math.toRadians(yaw);
-            Vec3 target = new Vec3(px + Math.sin(rad) * 1.5, py + 0.35 + Math.sin(time * 0.07) * 0.1, pz - Math.cos(rad) * 1.5);
-            if (st.pos == null || st.pos.distanceToSqr(target) > 64) st.pos = target;
-            Vec3 before = st.pos;
-            st.pos = st.pos.add(target.subtract(st.pos).scale(0.14));
-
-            // velocidad de Capri (para elegir la animacion) y mezcla suave entre estados
+            double bfx = -Math.sin(rad), bfz = Math.cos(rad);          // hacia donde mira tu cuerpo
+            double brx = -Math.cos(rad), brz = -Math.sin(rad);         // tu derecha
             float dt = st.lastTime < 0f ? 0f : Mth.clamp(time - st.lastTime, 0f, 4f);
             st.lastTime = time;
+
+            // hacia donde camina el jugador y si se esta moviendo
+            if (st.pos == null) { st.fx = (float) bfx; st.fz = (float) bfz; st.holdFor = 300f; }
+            float pv = 0f;
+            if (st.hasLast && dt > 0f) {
+                double mx = px - st.lpx, mz = pz - st.lpz, l = Math.hypot(mx, mz);
+                pv = (float) (l / dt);
+                if (pv > 0.04f && l > 1e-5) { st.fx += ((float) (mx / l) - st.fx) * 0.25f; st.fz += ((float) (mz / l) - st.fz) * 0.25f; }
+            }
+            st.lpx = px; st.lpz = pz; st.hasLast = true;
+            boolean moving = pv > 0.05f;
+            st.idleT = moving ? 0f : st.idleT + dt;
+            st.modeT += dt;
+            st.slotT += dt;
+
+            // ---- Capri decide donde ponerse ----
+            switch (st.mode) {
+                case FOLLOW -> {
+                    if (st.slotT > st.slotHold) { st.slot = st.rng.nextInt(SLOTS.length); st.slotT = 0f; st.slotHold = 160 + st.rng.nextInt(300); }
+                    if (!moving && st.idleT > STILL_TICKS && st.modeT > 140f)
+                        setMode(st, st.rng.nextInt(100) < 60 ? Mode.FRONT : Mode.SHOULDER);
+                }
+                case FRONT -> {
+                    if (moving) { st.mode = Mode.FOLLOW; st.modeT = 0f; }
+                    else if (st.modeT > st.holdFor) setMode(st, st.rng.nextBoolean() ? Mode.SHOULDER : Mode.FOLLOW);
+                }
+                case SHOULDER -> { if (st.modeT > st.holdFor) { st.mode = Mode.FOLLOW; st.modeT = 0f; } }
+            }
+
+            // ---- a donde va ----
+            Vec3 target;
+            float lerp = 0.14f;
+            switch (st.mode) {
+                case FRONT -> {
+                    Vec3 f = findFront(mc, px, py, pz, bfx, bfz);
+                    target = new Vec3(f.x, py + 0.45 + Math.sin(time * 0.07) * 0.08, f.z);
+                }
+                case SHOULDER -> {
+                    double h = p.getBbHeight() * 0.73;
+                    target = new Vec3(px + brx * 0.42 * st.side, py + h + 0.25 + Math.sin(time * 0.08) * 0.015, pz + brz * 0.42 * st.side);
+                    lerp = 0.22f;
+                }
+                default -> {
+                    double[] sl = SLOTS[st.slot];
+                    target = new Vec3(px + bfx * sl[0] + brx * sl[1], py + 0.35 + Math.sin(time * 0.07) * 0.1, pz + bfz * sl[0] + brz * sl[1]);
+                }
+            }
+            if (st.pos == null || st.pos.distanceToSqr(target) > 400) st.pos = target;
+            Vec3 before = st.pos;
+            double dist = Math.hypot(target.x - st.pos.x, target.z - st.pos.z);
+            if (dist > 3.0) lerp = Math.max(lerp, 0.22f);
+            st.pos = st.pos.add(target.subtract(st.pos).scale(lerp));
+            boolean arrived = Math.hypot(target.x - st.pos.x, target.z - st.pos.z) < 0.5;
+
+            // velocidad de Capri (para elegir la imagen) y mezcla suave entre estados
             float v = (float) Math.hypot(st.pos.x - before.x, st.pos.z - before.z);
             if (dt > 0f) v /= dt;
             st.speed += (v - st.speed) * 0.2f;
@@ -118,165 +198,123 @@ final class CapriFloat {
             st.air += (wantAir - st.air) * 0.12f;
             st.phase += dt * (0.18f + st.speed * 2.6f);
 
-            float[][] ang = pose(st, time);
+            int want;
+            if (st.mode == Mode.SHOULDER && arrived) want = SHOULDER;
+            else if (st.air > 0.5f) want = AIR;
+            else if (st.mode == Mode.FRONT && arrived && st.speed < 0.05f) want = WAIT;
+            else if (st.walk > 0.5f) want = WALK;
+            else want = IDLE;
+            if (want != st.cur) { st.prev = st.cur; st.cur = want; st.fade = 0f; }
+            if (st.fade < 1f) st.fade = Math.min(1f, st.fade + dt / FADE_TICKS);
+
+            // al caminar mira hacia donde vas (izquierda o derecha de la pantalla)
+            double fl = Math.max(0.001, Math.hypot(st.fx, st.fz));
+            double side = (st.fx * camRx + st.fz * camRz) / fl;
+            if (side > 0.3) st.faceRight = true; else if (side < -0.3) st.faceRight = false;
+            boolean flipWalk = st.faceRight == WALK_FACES_LEFT;
+
+            // balanceo: pasos al caminar, flotando suave en reposo, casi quieta esperando o en el hombro
+            boolean calm = st.cur == WAIT || st.cur == SHOULDER;
+            float step = Mth.abs(Mth.sin(st.phase)) * 0.07f * st.walk;
+            float bob = Mth.sin(time * 0.09f) * (calm ? 0.03f : 0.05f) + step;
+            float tilt = calm ? Mth.sin(time * 0.04f) * 1.5f
+                    : Mth.sin(time * 0.05f) * 2f + (st.cur == WALK ? Mth.sin(st.phase) * 6f * st.walk : 0f);
+            float lift = st.cur == WAIT ? 0.1f : 0f;
 
             PoseStack ps = e.getPoseStack();
             ps.pushPose();
-            ps.translate(st.pos.x - cam.x, st.pos.y - cam.y, st.pos.z - cam.z);
-            ps.mulPose(Axis.YP.rotationDegrees(-yaw + Mth.sin(time * 0.05f) * 6f));
-            float s = SCALE * (0.4f + 0.6f * app);
+            ps.translate(st.pos.x - cam.x, st.pos.y - cam.y - 0.25 + bob + lift, st.pos.z - cam.z);
+            ps.mulPose(Axis.YP.rotationDegrees(180f - camYaw));     // siempre mirando a la camara
+            float s = 0.4f + 0.6f * app;
             ps.scale(s, s, s);
-            // halo morado detras y despues el modelo
-            ps.pushPose();
-            ps.translate(0, 1.0, 0.05);
-            ps.scale(1.06f, 1.04f, 1.2f);
-            ps.translate(0, -1.0, 0);
-            drawModel(ps, buffers, ang, app * 0.4f, 0.6f, 0.25f, 1f);
-            ps.popPose();
-            drawModel(ps, buffers, ang, app, 1f, 1f, 1f);
+            float midY = PX_H[st.cur] * scale(st.cur) * 0.5f;
+            ps.translate(0, midY, 0);
+            ps.mulPose(Axis.ZP.rotationDegrees(tilt));
+            ps.translate(0, -midY, 0);
+
+            boolean flipCur = st.cur == WALK && flipWalk, flipPrev = st.prev == WALK && flipWalk;
+            // brillo morado alrededor (como en la pagina web): la imagen en morado, corrida un poco hacia los lados
+            float g = 0.03f;
+            float[][] glow = {{g, 0}, {-g, 0}, {0, g}, {0, -g}};
+            for (float[] o : glow) {
+                ps.pushPose();
+                ps.translate(o[0], o[1], 0.01);
+                drawSprite(ps, buffers, st.cur, app * 0.3f, 0.55f, 0.24f, 1f, flipCur);
+                ps.popPose();
+            }
+            // imagen anterior (se desvanece) y despues la actual
+            if (st.fade < 1f) drawSprite(ps, buffers, st.prev, app * (1f - st.fade), 1f, 1f, 1f, flipPrev);
+            ps.translate(0, 0, -0.005);
+            drawSprite(ps, buffers, st.cur, app * (st.fade < 1f ? st.fade : 1f), 1f, 1f, 1f, flipCur);
             ps.popPose();
 
-            drawBolts(e.getPoseStack(), buffers, st.pos.add(0, 0.8 * SCALE, 0).subtract(cam), p.getId(), time, app);
+            drawShards(e.getPoseStack(), buffers, st.pos.add(0, midY - 0.25 + bob + lift, 0).subtract(cam), camRx, camRz, midY, p.getId(), time, app);
         }
-        buffers.endBatch(RenderType.entityTranslucentEmissive(TEX));
+        for (ResourceLocation t : TEX) buffers.endBatch(RenderType.entityTranslucentEmissive(t));
         buffers.endBatch(RenderType.debugQuads());
     }
 
-    /**
-     * Angulos [parte][rx, ry, rz] en grados. Reposo: flotando con brazos caidos y piernas colgando.
-     * Caminar: piernas y brazos opuestos. Correr: inclinada hacia adelante con extremidades hacia atras.
-     * Aire: brazos algo abiertos y piernas juntas colgando.
-     */
-    private static float[][] pose(State st, float time) {
-        float[][] a = new float[N][3];
-        float walk = st.walk * (1f - st.run), run = st.run, air = st.air, idle = 1f - Math.max(st.walk, st.air);
-        float sw = Mth.sin(st.phase), cw = Mth.cos(st.phase);
-        float breathe = Mth.sin(time * 0.09f);
-        float sway = Mth.sin(time * 0.06f);
-
-        // brazos: caidos (z), con balanceo
-        float armDown = 66f - 12f * air;
-        a[ARM_L][2] = -armDown + breathe * 3f * idle - 8f * run;
-        a[ARM_R][2] = armDown - breathe * 3f * idle + 8f * run;
-        a[FORE_L][2] = -14f - 6f * air;
-        a[FORE_R][2] = 14f + 6f * air;
-        a[HAND_L][2] = -8f; a[HAND_R][2] = 8f;
-        a[ARM_L][0] = -sw * 28f * walk + 38f * run + sway * 4f * idle;
-        a[ARM_R][0] = sw * 28f * walk + 38f * run - sway * 4f * idle;
-        a[FORE_L][0] = -18f * walk - 30f * run;
-        a[FORE_R][0] = -18f * walk - 30f * run;
-
-        // piernas: colgando al flotar; paso al caminar; hacia atras al correr
-        float hang = idle * -10f + air * -6f;
-        a[THIGH_L][0] = sw * 32f * walk + hang - 28f * run + sway * 3f * idle;
-        a[THIGH_R][0] = -sw * 32f * walk + hang - 28f * run - sway * 3f * idle;
-        a[SHIN_L][0] = -(idle * 24f + air * 30f) - 28f * walk * (0.5f + 0.5f * cw) - 40f * run;
-        a[SHIN_R][0] = -(idle * 24f + air * 30f) - 28f * walk * (0.5f - 0.5f * cw) - 40f * run;
-        a[FOOT_L][0] = 14f + 10f * run; a[FOOT_R][0] = 14f + 10f * run;
-        a[THIGH_L][2] = 2f; a[THIGH_R][2] = -2f;
-
-        // torso y cabeza
-        a[TORSO][0] = -(6f * walk + 24f * run) + breathe * 1.5f;
-        a[TORSO][1] = sw * 5f * walk;
-        a[TORSO][2] = sway * 3f * idle;
-        a[HEAD][0] = 6f * walk + 20f * run - breathe * 2f;   // compensa la inclinacion
-        a[HEAD][1] = Mth.sin(time * 0.035f) * 10f * idle - sw * 4f * walk;
-        a[HEAD][2] = 4f * Mth.sin(time * 0.05f);
-        return a;
-    }
-
-    private static void drawModel(PoseStack ps, MultiBufferSource buffers, float[][] ang, float alpha, float r, float g, float b) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEX));
+    /** Dibuja una imagen de Capri: plana, centrada en x y con los pies en y = 0. */
+    private static void drawSprite(PoseStack ps, MultiBufferSource buffers, int pose, float alpha, float r, float g, float b, boolean flip) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEX[pose]));
+        float k = scale(pose);
+        float hw = PX_W[pose] * k * 0.5f, h = PX_H[pose] * k;
+        float u0 = flip ? 1f : 0f, u1 = flip ? 0f : 1f;
         int a = (int) (255 * Mth.clamp(alpha, 0f, 1f));
         int cr = (int) (255 * r), cg = (int) (255 * g), cb = (int) (255 * b);
-        for (int part = 0; part < N; part++) {
-            float[] vs = parts[part];
-            if (vs.length == 0) continue;
-            ps.pushPose();
-            applyChain(ps, part, ang);
-            PoseStack.Pose pose = ps.last();
-            for (int i = 0; i + 14 < vs.length; i += 15) {
-                float ax = vs[i], ay = vs[i + 1], az = vs[i + 2];
-                float ux = vs[i + 5] - ax, uy = vs[i + 6] - ay, uz = vs[i + 7] - az;
-                float vx = vs[i + 10] - ax, vy = vs[i + 11] - ay, vz = vs[i + 12] - az;
-                float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-                float len = Mth.sqrt(nx * nx + ny * ny + nz * nz);
-                if (len > 1e-6f) { nx /= len; ny /= len; nz /= len; } else { ny = 1f; }
-                for (int k = 0; k < 4; k++) {          // quad = triangulo con el ultimo vertice repetido
-                    int o = i + Math.min(k, 2) * 5;
-                    vc.addVertex(pose, vs[o], vs[o + 1], vs[o + 2])
-                            .setColor(cr, cg, cb, a)
-                            .setUv(vs[o + 3], vs[o + 4])
-                            .setOverlay(OverlayTexture.NO_OVERLAY)
-                            .setLight(LightTexture.FULL_BRIGHT)
-                            .setNormal(pose, nx, ny, nz);
-                }
-            }
-            ps.popPose();
-        }
+        PoseStack.Pose pose3 = ps.last();
+        vertex(vc, pose3, -hw, 0, u0, 1f, cr, cg, cb, a);
+        vertex(vc, pose3, hw, 0, u1, 1f, cr, cg, cb, a);
+        vertex(vc, pose3, hw, h, u1, 0f, cr, cg, cb, a);
+        vertex(vc, pose3, -hw, h, u0, 0f, cr, cg, cb, a);
     }
 
-    /** Aplica, de la raiz a la parte, la rotacion de cada articulacion alrededor de su punto. */
-    private static void applyChain(PoseStack ps, int part, float[][] ang) {
-        int[] chain = new int[N];
-        int n = 0;
-        for (int p = part; p >= 0; p = PARENT[p]) chain[n++] = p;
-        for (int i = n - 1; i >= 0; i--) {
-            int j = chain[i];
-            float jx = JOINT[j][0] / 16f, jy = JOINT[j][1] / 16f, jz = JOINT[j][2] / 16f;
-            ps.translate(jx, jy, jz);
-            ps.mulPose(Axis.YP.rotationDegrees(ang[j][1]));
-            ps.mulPose(Axis.XP.rotationDegrees(ang[j][0]));
-            ps.mulPose(Axis.ZP.rotationDegrees(ang[j][2]));
-            ps.translate(-jx, -jy, -jz);
-        }
+    private static void vertex(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float u, float v, int r, int g, int b, int a) {
+        vc.addVertex(pose, x, y, 0f)
+                .setColor(r, g, b, a)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(pose, 0f, 0f, 1f);
     }
 
-    /** Astillas afiladas rojas, negras y verdes con borde morado, mas destellos; cambian cada 3 ticks. `center` ya es relativo a la camara. */
-    private static void drawBolts(PoseStack ps, MultiBufferSource buffers, Vec3 center, int id, float time, float app) {
+    /**
+     * Astillas como en la pagina web: cristales rojos, verdes y negros con brillo morado que suben
+     * girando y se desvanecen, siempre de frente a la camara. `center` ya es relativo a la camara.
+     */
+    private static void drawShards(PoseStack ps, MultiBufferSource buffers, Vec3 center, double rx, double rz, float midY, int id, float time, float app) {
         VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
         PoseStack.Pose pose = ps.last();
-        RandomSource rng = RandomSource.create(((long) (time / 3f)) * 7919L + id * 31L);
         float al = Mth.clamp(app, 0f, 1f);
-        for (int s = 0; s < 16; s++) {
-            int c = rng.nextInt(12);
+        for (int i = 0; i < 18; i++) {
+            RandomSource rng = RandomSource.create(id * 7919L + i * 104729L);
+            float period = 55f + rng.nextFloat() * 70f;                       // ticks que dura cada astilla
+            float life = ((time + rng.nextFloat() * period) % period) / period;
+            double ox = (rng.nextDouble() - 0.5) * 1.0;                         // reparto horizontal
+            double oy = -midY * 0.9 + rng.nextDouble() * midY * 1.4;           // altura de inicio
+            double rise = life * 0.45;
+            float w = 0.03f + rng.nextFloat() * 0.05f, l = 0.09f + rng.nextFloat() * 0.16f;
+            float spin = (float) Math.toRadians(rng.nextFloat() * 360f + life * 160f);
+            int c = rng.nextInt(10);
             float r, g, b;
-            if (c < 5) { r = 0.96f; g = 0.08f; b = 0.32f; }
-            else if (c < 8) { r = 0.1f; g = 1f; b = 0.3f; }
-            else { r = 0.03f; g = 0.0f; b = 0.06f; }
-            Vec3 base = center.add((rng.nextDouble() - 0.5) * 0.8, (rng.nextDouble() - 0.5) * 1.6, (rng.nextDouble() - 0.5) * 0.5);
-            Vec3 out = base.subtract(center);
-            Vec3 dir = new Vec3(rng.nextDouble() - 0.5, rng.nextDouble() - 0.5, rng.nextDouble() - 0.5).add(out.scale(1.2)).normalize();
-            double len = 0.35 + rng.nextDouble() * 0.75;
-            double w = 0.035 + rng.nextDouble() * 0.06;
-            Vec3 side = dir.cross(base).normalize().scale(w);
-            Vec3 kink = side.scale((rng.nextDouble() - 0.5) * 3.0);
-            Vec3 mid = base.add(dir.scale(len * 0.5)).add(kink);
-            Vec3 tip = base.add(dir.scale(len)).add(kink.scale(-0.8));
-            shard(vc, pose, base, side.scale(1.7), mid, tip, 0.55f, 0.25f, 1f, 0.9f * al);
-            shard(vc, pose, base, side, mid, tip, r, g, b, 0.97f * al);
-        }
-        for (int i = 0; i < 24; i++) {
-            Vec3 p = center.add((rng.nextDouble() - 0.5) * 1.6, (rng.nextDouble() - 0.5) * 2.0, (rng.nextDouble() - 0.5) * 1.0);
-            float sz = 0.008f + rng.nextFloat() * 0.014f;
-            Vec3 sd = p.cross(new Vec3(0, 1, 0)).normalize().scale(sz);
-            Vec3 up = new Vec3(0, sz, 0);
-            quad(vc, pose, p.add(sd).add(up), p.subtract(sd).add(up), p.subtract(sd).subtract(up), p.add(sd).subtract(up), 1f, 0.8f, 0.9f, 0.9f * al);
+            if (c < 4) { r = 0.96f; g = 0.08f; b = 0.31f; }
+            else if (c < 7) { r = 0.1f; g = 1f; b = 0.3f; }
+            else { r = 0.04f; g = 0f; b = 0.07f; }
+            float a = al * (1f - life) * Math.min(1f, life * 6f);
+            Vec3 p = center.add(rx * ox, oy + rise, rz * ox);
+            crystal(vc, pose, p, rx, rz, w * 1.5f, l * 1.4f, spin, 0.55f, 0.24f, 1f, a * 0.55f);   // brillo morado
+            crystal(vc, pose, p, rx, rz, w, l, spin, r, g, b, a * 0.95f);
         }
     }
 
-    private static void shard(VertexConsumer vc, PoseStack.Pose pose, Vec3 base, Vec3 side, Vec3 mid, Vec3 tip, float r, float g, float b, float a) {
-        Vec3 bl = base.add(side), br = base.subtract(side);
-        Vec3 ml = mid.add(side.scale(0.5)), mr = mid.subtract(side.scale(0.5));
-        quad(vc, pose, bl, br, mr, ml, r, g, b, a);
-        quad(vc, pose, ml, mr, tip, tip, r, g, b, a);
-        quad(vc, pose, ml, mr, br, bl, r, g, b, a);
-        quad(vc, pose, tip, tip, mr, ml, r, g, b, a);
-    }
-
-    private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 p1, Vec3 p2, Vec3 p3, Vec3 p4, float r, float g, float b, float a) {
-        for (Vec3 v : new Vec3[] {p1, p2, p3, p4})
-            vc.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(r, g, b, a);
+    /** Un cristal de 4 puntas (misma forma que en la pagina web) mirando a la camara. */
+    private static void crystal(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, double rx, double rz, float w, float l, float spin, float r, float g, float b, float a) {
+        float[][] pts = {{0f, 0.5f * l}, {0.5f * w, -0.2f * l}, {0.1f * w, -0.5f * l}, {-0.5f * w, -0.1f * l}};
+        float cs = Mth.cos(spin), sn = Mth.sin(spin);
+        for (float[] q : pts) {
+            float x = q[0] * cs - q[1] * sn, y = q[0] * sn + q[1] * cs;
+            vc.addVertex(pose, (float) (p.x + rx * x), (float) (p.y + y), (float) (p.z + rz * x)).setColor(r, g, b, a);
+        }
     }
 
     static void reset() { STATES.clear(); }

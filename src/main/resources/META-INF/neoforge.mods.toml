@@ -7,6 +7,7 @@ modId = "chromeware_psychosis"
 version = "${version}"
 displayName = "Chromeware Psychosis"
 authors = "DivineDoll"
+credits = "Capri: personaje de sus creadores originales (arte de fans hecho con IA). Inspirado en el mod Capri Personality Construct de Cyberpunk 2077. Addon de Chromeware y Create."
 logoFile = "logo.png"
 description = '''
 Cuanto mas cromo llevas, mas cerca estas de perderte.

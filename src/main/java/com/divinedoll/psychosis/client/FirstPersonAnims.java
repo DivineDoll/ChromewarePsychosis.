@@ -143,17 +143,18 @@ public final class FirstPersonAnims {
         ItemStack stack = p.getItemInHand(h);
 
         // mano que sostiene: {dentro, arriba, adelante, rx, rz, inclinacion jeringa}
+        // (valores suaves: los brazos nunca se cruzan de mas ni se giran de lado; ajusta aqui si quieres mas movimiento)
         float[] a = keys(t, new float[][] {
-                {0, 0, 0, 0, 0, 0, 0}, {14, 0.10f, 0.38f, 0.10f, -12, 10, -25},
-                {30, 0.46f, 0.52f, 0.18f, -28, 34, -70}, {42, 0.52f, 0.30f, 0.26f, -38, 38, -92},
-                {66, 0.52f, 0.30f, 0.26f, -38, 38, -92}, {78, 0.36f, 0.56f, 0.12f, -16, 20, -45}, {96, 0, 0, 0, 0, 0, 0}});
+                {0, 0, 0, 0, 0, 0, 0}, {14, 0.08f, 0.30f, 0.10f, -10, 8, -20},
+                {30, 0.30f, 0.40f, 0.18f, -20, 20, -50}, {42, 0.36f, 0.26f, 0.22f, -26, 24, -70},
+                {66, 0.36f, 0.26f, 0.22f, -26, 24, -70}, {78, 0.24f, 0.40f, 0.12f, -12, 12, -35}, {96, 0, 0, 0, 0, 0, 0}});
         // antebrazo que recibe: sube cruzando la pantalla
         float[] b = keys(t, new float[][] {
-                {0, 0, 0, 0, 0, 0}, {24, 0.40f, 0.34f, 0.12f, -30, 18},
-                {40, 0.62f, 0.46f, 0.20f, -42, 40}, {72, 0.62f, 0.46f, 0.20f, -42, 40}, {90, 0, 0, 0, 0, 0}});
+                {0, 0, 0, 0, 0, 0}, {24, 0.26f, 0.24f, 0.12f, -20, 12},
+                {40, 0.42f, 0.32f, 0.18f, -28, 24}, {72, 0.42f, 0.32f, 0.18f, -28, 24}, {90, 0, 0, 0, 0, 0}});
         // temblor al clavar y presionar
-        float shake = t > 42f && t < 70f ? Mth.sin(t * 2.4f) * 0.012f : 0f;
-        float push = t > 50f && t < 66f ? Mth.sin((t - 50f) / 16f * Mth.PI) * 0.05f : 0f;
+        float shake = t > 42f && t < 70f ? Mth.sin(t * 2.4f) * 0.006f : 0f;
+        float push = t > 50f && t < 66f ? Mth.sin((t - 50f) / 16f * Mth.PI) * 0.03f : 0f;
 
         PoseStack ps = e.getPoseStack();
         // brazo que recibe
