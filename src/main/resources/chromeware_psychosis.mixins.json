@@ -4,6 +4,6 @@
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "mixins": ["DisguiseMixin", "CyberpsychoMixin", "HumanityMixin"],
-  "client": ["ClimbPoseMixin"],
+  "client": ["ClimbPoseMixin", "SyringeFirstPersonMixin"],
   "injectors": { "defaultRequire": 1 }
 }

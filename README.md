@@ -27,13 +27,13 @@ Es un mod aparte (`chromeware_psychosis`); convive con tu `chromeware-clinic`.
 ## Implantes con vida propia
 - **Sandevistan:** al activarlo se reproduce tu GIF. Usarlo de 3 a 8 veces (al azar) en 20 min provoca sobrecarga (lentitud, debilidad, veneno, ceguera) y luego un tiempo de espera (`overloadCooldownSeconds`, 90 s). El GIF se decodifica en segundo plano y pesa ~0.5 MB.
 - **Mantis Blades:** con las dos instaladas, acercarte a una pared alta avanzando (`autoClimb`) saca las cuchillas, que se echan hacia atrás y se clavan. Adelante/atrás sube y baja, izquierda/derecha te mueve de lado, y mirar a un lado te cuelga de una sola cuchilla. Salto te impulsa; Agacharse (o atacar + usar) te suelta. Cada clavada deja un rayón en el bloque (`scratchMarks`, solo visual, 5 min).
-- **Monowire (tecla `G`):** con el Monowire desplegado lanzas su cable (dibujado con el renderizador de Chromeware) hacia donde miras; al engancharse te jala al punto. Otra vez `G`, Agacharse o Saltar lo suelta (`[ropes] enabled`).
-- **Inyección de inmunosupresor:** animación de dos brazos: agarras la jeringa y te la clavas en el otro brazo; en primera persona se ven las dos manos.
+- **Monowire (tecla `G`):** con el Monowire desplegado lanzas su cable (dibujado con el renderizador de Chromeware) hacia donde miras; al engancharse te jala al punto. En primera persona: echas la muñeca atrás, la lanzas al frente y la mantienes tensa mientras la otra mano se apoya atrás. Otra vez `G`, Agacharse o Saltar lo suelta (`[ropes] enabled`).
+- **Inyección de inmunosupresor:** animación de dos brazos: agarras la jeringa y te la clavas en el otro brazo; animación propia en primera persona: sacas la jeringa, extiendes el otro antebrazo, clavas, presionas y retiras.
 
 ## Chip de Capri
 `chromeware_psychosis:capri_chip` — se usa con **clic derecho**, sin clínica.
 1. Lo agarras y te lo insertas en el socket de la sien (2 s, en primera persona).
-2. Capri aparece **flotando detrás de ti**, relajada y siguiéndote, rodeada de **astillas** rojas, negras y verdes con borde morado.
+2. Capri aparece **flotando detrás de ti**, siguiéndote, con halo morado y **astillas** rojas, negras y verdes. Tiene animaciones: reposo flotando, caminar, correr y en el aire.
 
 Aún sin habilidades (vendrán después).
 
